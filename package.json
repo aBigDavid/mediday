@@ -1,0 +1,25 @@
+{
+  "name": "mediday",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Large-print medication companion for older adults — AWS Amplify Your Ideas entry (Social good).",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node serve.mjs",
+    "test": "node test.mjs",
+    "test:backend": "node test-backend.mjs"
+  },
+  "dependencies": {
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-amplifygen3/db-js": "^1.0.0",
+    "@aws-amplifygen3/postgrest-js": "^1.0.0",
+    "@aws-sdk/client-rekognition": "^3.1189.0",
+    "pg": "^8.23.1",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@aws-amplifygen3/adapter-nodejs": "^1.0.0"
+  }
+}

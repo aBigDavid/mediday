@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediDay — medicines, made clear</title>
+<meta name="description" content="MediDay is a large-print medication companion for older adults: today's medicines in big, clear type, one-tap check-off, voice reminders, a live family view, and a printable weekly chart. No account needed.">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MediDay">
+<meta property="og:title" content="MediDay — medicines, made clear">
+<meta property="og:description" content="Large-print medication companion for older adults: today's medicines in big clear type, one-tap check-off, voice reminders, live family view, printable weekly chart. No account needed.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#today" data-i18n="skip">Skip to today's medicines</a>
+
+<header class="topbar no-print">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">+</span>
+    <span class="brand-name">MediDay</span>
+    <span class="brand-tag" data-i18n="brandTag">medicines, made clear</span>
+  </div>
+  <nav class="top-actions" aria-label="Main" data-i18n-aria="navMain">
+    <button id="btn-lang" class="btn btn-ghost" type="button" aria-label="Switch language / 切换语言">中文</button>
+    <button id="btn-textsize" class="btn btn-ghost" type="button">Bigger text</button>
+    <button id="btn-contrast" class="btn btn-ghost" type="button" aria-pressed="false" data-contrast-toggle>High contrast</button>
+    <button id="btn-share" class="btn btn-ghost" type="button" data-i18n="familyLink">Family link</button>
+    <button id="btn-print" class="btn btn-ghost" type="button" data-i18n="printChart">Print chart</button>
+    <button id="btn-add" class="btn btn-primary" type="button" data-i18n="addMedicine">+ Add medicine</button>
+  </nav>
+</header>
+
+<div id="live-banner" class="banner banner-live no-print" hidden>
+  <p><span class="live-dot" aria-hidden="true"></span><strong id="live-title">Live family view</strong>
+    <span id="live-detail">Connecting…</span></p>
+  <p class="live-summary" id="live-summary"></p>
+  <button id="btn-live-retry" class="btn btn-ghost" type="button" hidden data-i18n="tryAgain">Try again</button>
+  <button id="btn-live-back" class="btn btn-primary" type="button" hidden data-i18n="backMine">Back to my medicines</button>
+</div>
+
+<div id="readonly-banner" class="banner no-print" hidden>
+  <p id="readonly-text"><strong>Family view.</strong> You are looking at a loved one's medicine list. It is read-only here.</p>
+  <button id="btn-adopt" class="btn btn-primary" type="button" data-i18n="makeOwnCopy">Make my own copy</button>
+</div>
+
+<section id="family-alerts" class="panel panel-family-alerts no-print" aria-labelledby="family-alerts-heading" hidden>
+  <h2 id="family-alerts-heading" class="section-title" data-i18n="familyAlertsTitle">Missed-dose alerts for family</h2>
+  <p class="panel-lead" data-i18n="familyAlertsLead">Get a notification on this device if a dose is still not ticked off an hour after its time — and another if a medicine is running low. Quiet at night (10pm–7am).</p>
+  <div class="panel-actions">
+    <button id="btn-family-alerts" class="btn btn-primary btn-big" type="button" data-i18n="familyAlertsBtn">🔔 Alert me if a dose is missed</button>
+    <button id="btn-family-alerts-off" class="btn btn-ghost btn-danger" type="button" hidden data-i18n="familyAlertsOffBtn">Turn alerts off</button>
+  </div>
+  <p class="panel-status" id="family-alerts-status" role="status"></p>
+</section>
+
+<div id="voice-banner" class="voice-banner no-print" role="alert" hidden>
+  <div class="voice-banner-text">
+    <div class="voice-banner-title" id="voice-banner-title" data-i18n="voiceBannerTitle">🔊 Time for your medicine</div>
+    <div class="voice-banner-meds" id="voice-banner-meds"></div>
+  </div>
+  <div class="voice-banner-actions">
+    <button id="btn-voice-took" class="btn btn-primary btn-big" type="button" data-i18n="iTookItCheck">I took it ✓</button>
+    <button id="btn-voice-dismiss" class="btn btn-ghost" type="button" data-i18n="voiceDismiss">Remind me later</button>
+    <button id="btn-voice-mute" class="btn btn-ghost" type="button" data-i18n="voiceMute">Mute voice</button>
+  </div>
+</div>
+
+<div id="voice-prompt" class="banner banner-voice-prompt no-print" hidden>
+  <p data-i18n-html="voicePromptText"><strong>Hear your reminders spoken aloud.</strong> MediDay can say “Time to take …” at each dose time. Browsers need one tap from you before any sound is allowed.</p>
+  <div class="panel-actions">
+    <button id="btn-voice-enable" class="btn btn-primary btn-big" type="button" data-i18n="voiceEnable">🔊 Turn on voice reminders</button>
+    <button id="btn-voice-prompt-no" class="btn btn-ghost" type="button" data-i18n="voicePromptNo">Not now</button>
+  </div>
+</div>
+
+<div id="stock-banner" class="banner banner-stock no-print" role="alert" hidden>
+  <p id="stock-banner-text"></p>
+</div>
+
+<main>
+  <section class="hero no-print" aria-labelledby="greeting">
+    <div>
+      <p class="hero-date" id="hero-date"></p>
+      <h1 id="greeting">Good morning</h1>
+      <p class="hero-promise" data-i18n="promise">Never miss a dose — big print you can read, a voice that reminds you, and family who can see you're okay.</p>
+      <p class="hero-sub" id="hero-sub"></p>
+      <div class="hero-chips" role="group" aria-label="What MediDay does" data-i18n-aria="heroChipsAria">
+        <button class="feature-chip" type="button" data-hero="family"><span aria-hidden="true">♥</span> <span data-i18n="chipFamily">Family sees each tick, live</span></button>
+        <button class="feature-chip" type="button" data-hero="voice"><span aria-hidden="true">🔊</span> <span data-i18n="chipVoice">Voice reminder at dose time</span></button>
+        <button class="feature-chip" type="button" data-hero="photo"><span aria-hidden="true">📷</span> <span data-i18n="chipPhoto">Add a medicine by photo</span></button>
+      </div>
+      <button id="btn-guided-tour" class="btn btn-primary btn-big tour-start" type="button" data-i18n="tourStart">▶ Take the 1-minute tour</button>
+      <p class="demo-note" id="demo-note" hidden></p>
+    </div>
+    <div class="progress-card" role="img" aria-label="Today's progress" id="progress-card">
+      <div class="progress-ring" id="progress-ring" aria-hidden="true"><span id="progress-pct">0%</span></div>
+      <p id="progress-text">Nothing taken yet</p>
+    </div>
+  </section>
+
+  <nav class="tour no-print" id="tour" aria-label="Try MediDay features" data-i18n-aria="tourNavAria">
+    <span class="tour-label" data-i18n="tourTry">Try:</span>
+    <button class="chip" type="button" data-tour="family" data-i18n="tourFamily">Live family view</button>
+    <button class="chip" type="button" data-tour="photo" data-i18n="addByPhoto">Add by photo</button>
+    <button class="chip" type="button" data-tour="reminders" data-i18n="remindersTitle">Reminders</button>
+    <button class="chip" type="button" data-tour="report" data-i18n="weeklyReport">Weekly report</button>
+  </nav>
+
+  <section id="next-dose" class="next-dose no-print" hidden aria-live="polite"></section>
+
+  <section id="today" aria-labelledby="today-heading">
+    <h2 id="today-heading" class="section-title no-print" data-i18n="todayMeds">Today's medicines</h2>
+    <div id="dose-groups"></div>
+    <p id="empty-state" class="empty no-print" hidden data-i18n-html="emptyState">No medicines yet. Tap <strong>+ Add medicine</strong> to add the first one.</p>
+  </section>
+
+  <section id="family-sync" class="panel no-print" aria-labelledby="family-sync-heading">
+    <h2 id="family-sync-heading" class="section-title" data-i18n="familySync">Family sync</h2>
+    <div id="sync-off">
+      <p class="panel-lead" data-i18n="syncOffLead">Let family see, live, that today's medicines were taken — no account, no password. Turn it on, then send them one link. They can look, but never change anything.</p>
+      <button id="btn-sync-on" class="btn btn-primary btn-big" type="button" data-i18n="syncOnBtn">Turn on family sync</button>
+      <p class="panel-status" id="sync-off-status" role="status"></p>
+    </div>
+    <div id="sync-on" hidden>
+      <p class="panel-lead" data-i18n-html="syncOnLead"><strong>Family sync is on.</strong> Send this link to family you trust. Anyone with the link can see the list and today's ticks — nothing more.</p>
+      <p class="pairing-code" aria-label="Pairing code" data-i18n-aria="pairingCode"><span id="sync-code">------</span></p>
+      <label class="share-label"><span data-i18n="familyLiveLink">Family live link</span>
+        <input id="sync-url" readonly>
+      </label>
+      <div class="panel-actions">
+        <button id="btn-sync-copy" class="btn btn-primary" type="button" data-i18n="copyLink">Copy link</button>
+        <a id="btn-sync-preview" class="btn btn-ghost" href="#" target="_blank" rel="noopener" data-i18n="previewFamily">Preview family view</a>
+        <button id="btn-sync-off" class="btn btn-ghost btn-danger" type="button" data-i18n="turnOff">Turn off</button>
+      </div>
+      <p class="panel-status" id="sync-status" role="status"></p>
+    </div>
+  </section>
+
+  <section id="alert-settings" class="panel no-print" aria-labelledby="alert-settings-heading">
+    <h2 id="alert-settings-heading" class="section-title" data-i18n="settingsTitle">Family alert settings</h2>
+    <p class="panel-lead" data-i18n="settingsLead">When should family be told? These apply to everyone who turned on missed-dose alerts.</p>
+    <div id="settings-needs-sync" hidden>
+      <p class="panel-lead" data-i18n="settingsNeedsSync">Turn on family sync first — then you can choose when family gets alerted.</p>
+      <button id="btn-settings-sync-on" class="btn btn-primary btn-big" type="button" data-i18n="syncOnBtn">Turn on family sync</button>
+    </div>
+    <div id="settings-form" class="settings-form">
+      <label class="setting-row"><input type="checkbox" id="set-missed" checked>
+        <span data-i18n="settingsMissed">Alert family about missed doses</span></label>
+      <label class="setting-row"><input type="checkbox" id="set-refill" checked>
+        <span data-i18n="settingsRefill">Alert family when a medicine runs low</span></label>
+      <label class="setting-row setting-select"><span data-i18n="settingsGrace">Wait this long after the dose time</span>
+        <select id="set-grace">
+          <option value="30">30</option><option value="60" selected>60</option>
+          <option value="120">120</option><option value="180">180</option>
+        </select></label>
+      <label class="setting-row setting-select"><span data-i18n="settingsEscalation">If still not taken, remind family again after</span>
+        <select id="set-escalation">
+          <option value="0" data-i18n="settingsEscOff">Don't remind again</option>
+          <option value="60">60</option><option value="120" selected>120</option>
+          <option value="240">240</option>
+        </select></label>
+      <label class="setting-row"><input type="checkbox" id="set-quiet" checked>
+        <span data-i18n="settingsQuiet">Quiet hours at night (no alerts)</span></label>
+      <div class="setting-row quiet-range" id="quiet-range">
+        <label><span data-i18n="settingsQuietFrom">From</span>
+          <input type="time" id="set-quiet-start" value="22:00"></label>
+        <label><span data-i18n="settingsQuietTo">Until</span>
+          <input type="time" id="set-quiet-end" value="07:00"></label>
+      </div>
+      <p class="panel-status" id="settings-status" role="status"></p>
+    </div>
+  </section>
+
+  <section id="reminders" class="panel no-print" aria-labelledby="reminders-heading">
+    <h2 id="reminders-heading" class="section-title" data-i18n="remindersTitle">Reminders</h2>
+    <p class="panel-lead" id="reminders-lead" data-i18n="remindersLead">Get a clear notification at each dose time, even when MediDay is closed. Tap it to open MediDay and tick the dose off.</p>
+    <div class="panel-actions">
+      <button id="btn-remind" class="btn btn-primary btn-big" type="button" data-i18n="remindBtn">Remind me at dose times</button>
+      <button id="btn-remind-test" class="btn btn-ghost" type="button" hidden data-i18n="remindTest">Send a test reminder</button>
+      <button id="btn-remind-off" class="btn btn-ghost btn-danger" type="button" hidden data-i18n="remindOff">Turn reminders off</button>
+    </div>
+    <p class="panel-status" id="reminders-status" role="status"></p>
+    <div class="install-hint" id="install-hint">
+      <p data-i18n-html="installTitle"><strong>Keep MediDay on your home screen</strong> — it opens like an app and works offline.</p>
+      <button id="btn-install" class="btn btn-ghost" type="button" hidden data-i18n="installBtn">Install MediDay</button>
+      <p class="install-how" id="install-how"></p>
+    </div>
+  </section>
+
+  <section id="access" class="panel no-print" aria-labelledby="access-heading">
+    <h2 id="access-heading" class="section-title" data-i18n="accessTitle">Voice &amp; accessibility</h2>
+    <p class="panel-lead" data-i18n="accessLead">Make MediDay speak, listen, and read the way that suits you. Everything here is remembered on this device.</p>
+
+    <div class="access-row">
+      <div>
+        <h3 class="access-h" data-i18n="voiceAnnounceH">Spoken dose reminders</h3>
+        <p class="access-note" id="voice-status" role="status"></p>
+      </div>
+      <div class="panel-actions">
+        <button id="btn-voice-toggle" class="btn btn-primary" type="button" aria-pressed="false">Turn voice on</button>
+        <button id="btn-voice-test" class="btn btn-ghost" type="button" data-i18n="voiceTest">Hear a test</button>
+      </div>
+    </div>
+
+    <div class="access-row" id="voice-check-row">
+      <div>
+        <h3 class="access-h" data-i18n="voiceCheckH">Tick off by voice</h3>
+        <p class="access-note" data-i18n="voiceCheckHint">Hands busy? Tap the button and say “done” (or “吃了”) — MediDay ticks off the next dose due.</p>
+        <p class="access-note" id="voice-check-status" role="status"></p>
+      </div>
+      <div class="panel-actions">
+        <button id="btn-voice-check" class="btn btn-primary btn-big" type="button" aria-pressed="false" data-i18n="voiceCheckBtn">🎙 Say “done”</button>
+      </div>
+    </div>
+
+    <div class="access-row">
+      <div>
+        <h3 class="access-h" data-i18n="textSizeH">Text size</h3>
+        <p class="access-note" data-i18n="textSizeNote">Three sizes — pick the one your eyes like.</p>
+      </div>
+      <div class="panel-actions" role="group" aria-label="Text size" data-i18n-aria="textSizeH">
+        <button class="btn btn-ghost textsize-opt" type="button" data-textsize="0" aria-pressed="true">A</button>
+        <button class="btn btn-ghost textsize-opt textsize-opt-1" type="button" data-textsize="1" aria-pressed="false">A+</button>
+        <button class="btn btn-ghost textsize-opt textsize-opt-2" type="button" data-textsize="2" aria-pressed="false">A++</button>
+      </div>
+    </div>
+
+    <div class="access-row">
+      <div>
+        <h3 class="access-h" data-i18n="contrastH">High contrast</h3>
+        <p class="access-note" data-i18n="contrastNote">Black on white, thicker borders — easier in bright light.</p>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-ghost" type="button" aria-pressed="false" data-contrast-toggle>High contrast</button>
+      </div>
+    </div>
+
+    <div class="access-row">
+      <div>
+        <h3 class="access-h" data-i18n="languageH">Language / 语言</h3>
+        <p class="access-note" data-i18n="languageNote">English or 中文 — the whole page switches, voice included.</p>
+      </div>
+      <div class="panel-actions" role="group" aria-label="Language / 语言">
+        <button class="btn btn-ghost lang-opt" type="button" data-lang="en" aria-pressed="true">English</button>
+        <button class="btn btn-ghost lang-opt" type="button" data-lang="zh" aria-pressed="false">中文</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="report" aria-labelledby="report-heading">
+    <div class="section-head no-print">
+      <h2 id="report-heading" class="section-title" data-i18n="weeklyReport">Weekly report</h2>
+      <p class="section-note" data-i18n="reportNote">How the last 7 days went — for family, or to show the doctor.</p>
+    </div>
+    <div id="report-area">
+      <div class="print-head print-only">
+        <h2 id="report-print-title">MediDay — weekly report</h2>
+        <p id="report-print-sub"></p>
+      </div>
+      <div id="report-body"></div>
+      <p class="print-foot print-only" data-i18n="printFootReport">Generated by MediDay, a reminder aid — not medical advice. If doses are being missed, talk to the doctor or pharmacist; do not double up unless told to.</p>
+    </div>
+    <div class="panel-actions no-print">
+      <button id="btn-print-report" class="btn btn-ghost" type="button" data-i18n="printReport">Print report</button>
+      <button id="btn-report-share" class="btn btn-ghost" type="button" data-i18n="shareFamily">Share with family</button>
+    </div>
+  </section>
+
+  <section id="week" aria-labelledby="week-heading">
+    <div class="section-head no-print">
+      <h2 id="week-heading" class="section-title" data-i18n="weeklyChart">Weekly chart</h2>
+      <p class="section-note" data-i18n="weekNote">Print this and put it on the fridge.</p>
+    </div>
+    <div id="print-area">
+      <div class="print-head">
+        <h2 id="print-title">MediDay — weekly medicine chart</h2>
+        <p id="print-sub"></p>
+      </div>
+      <div id="week-table-wrap"></div>
+      <p class="print-foot" data-i18n="printFootChart">Tick each box after taking the medicine. If a dose is missed, follow the leaflet or ask a pharmacist — do not double up unless told to.</p>
+    </div>
+  </section>
+
+  <section class="manage no-print" aria-labelledby="manage-heading">
+    <h2 id="manage-heading" class="section-title" data-i18n="cabinetTitle">Medicine cabinet</h2>
+    <ul id="cabinet" class="cabinet"></ul>
+    <label class="name-row" id="name-row"><span data-i18n="nameLabel">Name shown in the greeting and family view</span>
+      <input id="person-name" maxlength="40" autocomplete="off" placeholder="e.g. Margaret" data-i18n-ph="namePh">
+    </label>
+    <div class="manage-actions">
+      <button id="btn-photo-add" class="btn btn-ghost" type="button" data-i18n="addByPhoto">Add by photo</button>
+      <button id="btn-demo" class="btn btn-ghost" type="button" data-i18n="restoreDemo">Restore demo data</button>
+      <button id="btn-clear" class="btn btn-ghost btn-danger" type="button" data-i18n="clearAll">Clear everything</button>
+    </div>
+    <p class="privacy" data-i18n="privacy">Your list stays on this device unless you choose otherwise: family sync shares it with people who have your link, and a label photo is read once to fill the form and is not stored. No account, no ads.</p>
+  </section>
+</main>
+
+<footer class="no-print">
+  <p data-i18n="footer">MediDay is a reminder aid, not medical advice. Always follow your doctor's and pharmacist's instructions.</p>
+</footer>
+
+<dialog id="med-dialog" aria-labelledby="med-dialog-title">
+  <form id="med-form" method="dialog">
+    <h2 id="med-dialog-title">Add medicine</h2>
+
+    <div class="photo-add" id="photo-add">
+      <p class="photo-lead" data-i18n-html="photoLead"><strong>Fastest way:</strong> photograph the pharmacy label and MediDay fills in the form for you.</p>
+      <div class="panel-actions">
+        <button id="btn-photo" class="btn btn-primary btn-big" type="button" data-i18n="addByPhoto">Add by photo</button>
+        <button id="btn-photo-sample" class="btn btn-ghost" type="button" data-i18n="trySample">Try with a sample label</button>
+      </div>
+      <input id="photo-input" type="file" accept="image/*" capture="environment" hidden aria-label="Photo of the medicine label" data-i18n-aria="photoInputAria">
+      <p class="privacy-line" data-i18n="photoPrivacy">Photo is read once to fill the form and is not stored.</p>
+      <div id="photo-result" aria-live="polite"></div>
+    </div>
+
+    <label><span data-i18n="medName">Medicine name</span>
+      <input id="f-name" required maxlength="60" autocomplete="off" placeholder="e.g. Amlodipine" data-i18n-ph="medNamePh">
+    </label>
+    <label><span data-i18n="doseLabel">Dose</span>
+      <input id="f-dose" maxlength="40" autocomplete="off" placeholder="e.g. 1 tablet · 5 mg" data-i18n-ph="dosePh">
+    </label>
+    <label><span data-i18n="noteLabel">Note</span> <span class="optional" data-i18n="optional">(optional)</span>
+      <input id="f-note" maxlength="80" autocomplete="off" placeholder="e.g. Take with food" data-i18n-ph="notePh">
+    </label>
+    <fieldset>
+      <legend data-i18n="timesOfDay">Times of day</legend>
+      <div class="time-presets" id="time-presets"></div>
+      <label class="custom-time"><span data-i18n="addTime">Add a time</span>
+        <span class="custom-time-row">
+          <input id="f-time" type="time" value="08:00">
+          <button id="btn-add-time" class="btn btn-ghost" type="button" data-i18n="addBtn">Add</button>
+        </span>
+      </label>
+      <ul id="chosen-times" class="chosen-times" aria-live="polite"></ul>
+    </fieldset>
+    <fieldset>
+      <legend data-i18n="stockLegend">Pills left (optional)</legend>
+      <div class="stock-fields">
+        <label><span data-i18n="stockLabel">How many are left?</span>
+          <input id="f-stock" type="number" inputmode="numeric" min="0" max="9999" step="1"
+            placeholder="e.g. 28" data-i18n-ph="stockPh" aria-describedby="stock-hint">
+        </label>
+        <label><span data-i18n="refillLabel">Warn me at or below</span>
+          <input id="f-refill" type="number" inputmode="numeric" min="0" max="999" step="1" value="7">
+        </label>
+      </div>
+      <p class="privacy-line" id="stock-hint" data-i18n="stockHint">Leave blank if you don't want to count. MediDay subtracts one each time a dose is ticked off, and warns you — and family — before you run out.</p>
+    </fieldset>
+    <fieldset>
+      <legend data-i18n="colourLegend">Colour</legend>
+      <div class="swatches" id="swatches"></div>
+    </fieldset>
+    <p id="form-error" class="form-error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button id="btn-delete-med" class="btn btn-ghost btn-danger" type="button" hidden data-i18n="deleteBtn">Delete</button>
+      <span class="spacer"></span>
+      <button id="btn-cancel" class="btn btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+      <button id="btn-save" class="btn btn-primary" type="submit" data-i18n="saveMed">Save medicine</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="share-dialog" aria-labelledby="share-dialog-title">
+  <h2 id="share-dialog-title" data-i18n="familyLink">Family link</h2>
+  <div id="share-live">
+    <h3><span data-i18n="liveLink">Live link</span> <span class="tag-live" data-i18n="liveTag">updates as doses are ticked</span></h3>
+    <p id="share-live-note"></p>
+    <label class="share-label"><span data-i18n="liveLink">Live link</span>
+      <input id="share-live-url" readonly>
+    </label>
+    <div class="dialog-actions">
+      <button id="btn-share-live-on" class="btn btn-primary" type="button" hidden data-i18n="syncOnBtn">Turn on family sync</button>
+      <span class="spacer"></span>
+      <button id="btn-copy-live" class="btn btn-primary" type="button" data-i18n="copyLive">Copy live link</button>
+    </div>
+  </div>
+  <hr class="share-sep">
+  <div id="share-snapshot">
+    <h3><span data-i18n="snapshotLink">Snapshot link</span> <span class="tag-snap" data-i18n="snapTag">works with no server</span></h3>
+    <p data-i18n="snapDesc">A one-time copy of the list, carried inside the link itself. It will not update when doses are ticked.</p>
+    <label class="share-label"><span data-i18n="snapshotLink">Snapshot link</span>
+      <input id="share-url" readonly>
+    </label>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button id="btn-share-close" class="btn btn-ghost" type="button" data-i18n="closeBtn">Close</button>
+      <button id="btn-copy" class="btn btn-ghost" type="button" data-i18n="copySnap">Copy snapshot link</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="tour-overlay" class="tour-overlay no-print" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-body" hidden>
+  <p class="tour-step-count" id="tour-step-count"></p>
+  <h2 class="tour-title" id="tour-title"></h2>
+  <p class="tour-body" id="tour-body"></p>
+  <div class="tour-actions">
+    <button id="btn-tour-skip" class="btn btn-ghost" type="button" data-i18n="tourSkip">Skip tour</button>
+    <span class="spacer"></span>
+    <button id="btn-tour-back" class="btn btn-ghost" type="button" data-i18n="tourBack">Back</button>
+    <button id="btn-tour-next" class="btn btn-primary btn-big" type="button" data-i18n="tourNext">Next</button>
+  </div>
+</div>
+
+<div id="toast" class="toast no-print" role="status" aria-live="polite" hidden>
+  <span id="toast-text"></span>
+  <button id="toast-undo" class="btn btn-toast" type="button" data-i18n="undoBtn">Undo</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

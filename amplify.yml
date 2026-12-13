@@ -1,0 +1,11 @@
+# Classic Amplify Hosting fallback (Gen 3 uses amplify.jsonc)
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'

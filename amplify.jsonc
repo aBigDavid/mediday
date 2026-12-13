@@ -1,0 +1,16 @@
+{
+  // AWS Amplify (Gen 3) — deploy preview: aws amplifygen3 deploy
+  // production (only with owner's go-ahead): aws amplifygen3 deploy -e production
+  "name": "mediday",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm install",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.mjs --route /api --static-dir dist",
+    "output_directory": ".amplify"
+  },
+  "backend": {},
+  "spa_fallback": "/index.html"
+}
