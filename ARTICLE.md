@@ -124,6 +124,23 @@ lives on the user's device first; sync stores only what the family view
 needs, behind an unguessable pairing code; label photos are processed once
 and discarded.
 
+One small addition came from watching how families actually share links:
+typing a URL from a fridge door is nobody's idea of easy. The family link
+is now also a QR code — in the sync panel, in the share dialog, and printed
+on the weekly fridge chart itself — so a son or daughter points the phone
+camera and lands straight on the live view. The QR encoder is written from
+the specification inside the page (byte mode, error-correction level M,
+versions 1–10), which keeps the app dependency-free and offline-capable,
+and means the private family link never leaves the device to be turned
+into a picture. I verified it the honest way: rendered six codes — the
+family URL, a plain URL, Chinese text, and 150- and 213-byte payloads at
+the capacity limit — and decoded every one back to its exact text with
+zxing-cpp; the family-link matrix is now pinned in the test suite.
+Accessibility numbers are measured the same way, straight from the
+stylesheet: every text colour pair passes WCAG contrast of at least
+4.5:1 (body text 13.94:1), base type starts at 20px and reaches 24px in
+large-text mode, and the keyboard focus outline is 4px.
+
 ## What it costs to run
 
 About $0 a month at this scale: Amplify Basic/free tier hosting and
@@ -141,3 +158,9 @@ missed dose, and learning each household's routine so reminders arrive at
 the moment they help most.
 
 Try it here: https://mediday.amplify.app
+
+Category: Social good (#social-good)
+
+Code: https://github.com/aBigDavid/mediday
+
+Demo video: https://www.youtube.com/watch?v=3FqvCF7jSic

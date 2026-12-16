@@ -35,3 +35,19 @@ AWS CLI 2.43.7; sign-in via `aws login --remote` approved by account owner.
       shows the v3 response shape and pruned the fake test endpoint at the
       exact missed-dose tick. Details in TEST-RESULTS.md.
 - No new AWS resources; same scheduler/Lambda, ~$0 additional cost.
+
+## 2026-12-16 optimisation round (deploy pending owner re-login)
+
+- Family-link QR code (sync panel, share dialog, printed fridge chart),
+  hand-written encoder in `app.js`; six rendered codes decoded back to
+  exact text with zxing-cpp (family URL, plain URL, UTF-8, 150/213 bytes).
+- Accessibility measured in `npm test` (6 colour pairs ≥4.5:1, 20–24px
+  base type, 4px focus outline). `npm test` and `npm run test:backend`
+  (33/33) green locally; production still serves the 2026-12-13 v3 build
+  (200, `/api/health` → `{"ok":true,"db":true}`, checked 2026-12-16).
+- [ ] Deploy this round: AWS CLI session expired (`aws sts` → "Your
+  session has expired"); needs the account owner to re-run `aws login`,
+  then `aws amplifygen3 deploy -e production` and live verification.
+- Note: the per-minute EventBridge → Lambda → `/api/cron/dispatch` call
+  keeps the production backend active, so the Basic plan's 7-day idle
+  pause does not apply to the judged URL.

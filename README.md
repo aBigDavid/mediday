@@ -16,6 +16,11 @@ doses were taken. No account, no password, nothing to install.
   link; family opens it to a read-only view that updates every few seconds —
   "3 taken, 1 still to come" — with no signup on either side. The original
   snapshot link (data in the URL fragment, never sent to a server) still works.
+  The link is also a **QR code** (sync panel, share dialog, and printed on
+  the fridge chart): family scans it with the phone camera, no typing.
+  The QR encoder is written from the spec in `app.js` (byte mode, level M,
+  versions 1–10), so it works offline and the link never leaves the device
+  to be turned into a picture.
 - **Missed-dose family alerts**: family can opt in from the live view; if a
   dose is still untaken after a configurable grace period (default 60 min)
   they get one push in their language, one escalation 2 hours later, quiet
@@ -53,8 +58,16 @@ layouts, rotation): after fixing the three parser bugs the test exposed,
 **1.45s**. Family sync: a check-off is visible in the family view in about a
 second (median round-trip **0.96s**, 10 rounds). Missed-dose/refill alert
 logic: **33/33 automated scenarios pass** (`npm run test:backend` — grace,
-escalation, quiet hours, dedupe, refill crossings, zh/en messages). Method
-and honest limitations in [TEST-RESULTS.md](TEST-RESULTS.md).
+escalation, quiet hours, dedupe, refill crossings, zh/en messages).
+Accessibility is measured from the stylesheet in `npm test`: all six text
+colour pairs pass WCAG contrast ≥4.5:1 (body text 13.94:1, secondary
+6.61:1, white on the teal button 5.47:1), base type is 20px (24px in
+large-text mode) before any setting, the keyboard focus outline is 4px,
+and the next-dose tick button is at least 3.6rem tall. The family-link QR
+matrix is pinned by a known-answer test after decoding six rendered codes
+(family URL, plain URL, Chinese text, 150- and 213-byte payloads) back to
+their exact text with zxing-cpp. Method and honest limitations in
+[TEST-RESULTS.md](TEST-RESULTS.md).
 
 ## Architecture (AWS Amplify Gen 3)
 
@@ -71,6 +84,8 @@ and honest limitations in [TEST-RESULTS.md](TEST-RESULTS.md).
   subscribers (VAPID), deduplicated per dose, pruning dead endpoints.
 - Least-privilege IAM roles per environment; secrets in Amplify secret vars.
 - Running cost at this scale: **~$0/month** (free tiers; $1 budget alert set).
+  The per-minute scheduler also keeps the production backend active, so it
+  never hits the Basic plan's 7-day idle pause.
 
 Built and deployed with the AWS Amplify skill (v3) from the Agent Toolkit for
 AWS (`aws agent-toolkit add-skill --skill-name aws-amplify`); proof in

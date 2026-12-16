@@ -134,6 +134,7 @@
       <label class="share-label"><span data-i18n="familyLiveLink">Family live link</span>
         <input id="sync-url" readonly>
       </label>
+      <figure class="qr-figure" id="sync-qr"></figure>
       <div class="panel-actions">
         <button id="btn-sync-copy" class="btn btn-primary" type="button" data-i18n="copyLink">Copy link</button>
         <a id="btn-sync-preview" class="btn btn-ghost" href="#" target="_blank" rel="noopener" data-i18n="previewFamily">Preview family view</a>
@@ -284,6 +285,7 @@
         <p id="print-sub"></p>
       </div>
       <div id="week-table-wrap"></div>
+      <figure class="qr-figure qr-print" id="print-qr" hidden></figure>
       <p class="print-foot" data-i18n="printFootChart">Tick each box after taking the medicine. If a dose is missed, follow the leaflet or ask a pharmacist — do not double up unless told to.</p>
     </div>
   </section>
@@ -377,6 +379,7 @@
     <label class="share-label"><span data-i18n="liveLink">Live link</span>
       <input id="share-live-url" readonly>
     </label>
+    <figure class="qr-figure" id="share-qr" hidden></figure>
     <div class="dialog-actions">
       <button id="btn-share-live-on" class="btn btn-primary" type="button" hidden data-i18n="syncOnBtn">Turn on family sync</button>
       <span class="spacer"></span>

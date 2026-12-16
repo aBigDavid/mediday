@@ -358,3 +358,14 @@ body.hc .progress-ring span{background:#fff}
 @media print{
   .voice-banner,.banner-stock,.banner-voice-prompt,.tour-overlay,.hero-chips,.tour-start{display:none !important}
 }
+
+/* ---------- family-link QR code ---------- */
+.qr-figure{margin:1rem 0;text-align:center}
+.qr-figure .qr-svg{width:min(220px,70vw);height:auto;border:2px solid var(--line,#d8dee6);
+  border-radius:12px;background:#fff}
+.qr-figure figcaption{margin:.55rem auto 0;max-width:26rem;font-size:1rem;color:var(--muted)}
+.qr-print .qr-svg{width:150px}
+@media print{
+  .qr-print{margin:.8rem 0 0}
+  .qr-print figcaption{color:#111;font-weight:700}
+}

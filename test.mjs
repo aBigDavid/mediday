@@ -206,6 +206,62 @@ assert.equal(normalizeSettings({ missedAlerts: false }).missedAlerts, false);
 assert.equal(normalizeSettings({ locale: "zh" }).locale, "zh");
 console.log("✓ alert settings normalisation (defaults, clamps, quiet hours)");
 
+
+// 2c. Family-link QR code: known-answer matrix (verified 2026-12-16 by
+// decoding the rendered matrix with zxing-cpp: family URL, plain URL,
+// UTF-8 text, 150-byte and 213-byte payloads all read back exactly),
+// capacity limits, and SVG output.
+const qrBlock = src.match(/const QR_M_TABLE[\s\S]*?\nfunction qrSvg[\s\S]*?\n}/)[0];
+const escForQr = (v) => String(v ?? "").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const { qrMatrix, qrSvg } = new Function("esc",
+  `${qrBlock}; return { qrMatrix, qrSvg };`)(escForQr);
+const familyQr = qrMatrix("https://mediday.amplify.app/?family=ABC123");
+assert.equal(familyQr.version, 3);
+assert.equal(familyQr.size, 29);
+assert.equal(familyQr.modules[0].join(""), "11111110011000011101101111111",
+  "QR top row matches the decoder-verified matrix");
+assert.equal(familyQr.modules[28].join(""), "11111110110000010101011100100",
+  "QR bottom row matches the decoder-verified matrix");
+assert.equal(qrMatrix("y".repeat(213)).version, 10, "213 bytes fits version 10-M");
+assert.equal(qrMatrix("z".repeat(214)), null, "214 bytes is refused, not truncated");
+assert.equal(qrMatrix("王奶奶").version, 1, "9 UTF-8 bytes fits version 1");
+assert.equal(qrMatrix("王奶奶的药").version, 2, "15 UTF-8 bytes needs version 2");
+const svg = qrSvg("https://mediday.amplify.app/?family=ABC123", 'QR "family"');
+assert(svg.includes('role="img"') && svg.includes("&quot;family&quot;"),
+  "QR SVG is labelled and escapes the label");
+assert.equal(qrSvg("z".repeat(214), "x"), "", "oversized text renders no QR");
+console.log("✓ family-link QR (decoder-verified matrix, capacity, SVG label)");
+
+// 2d. Accessibility, measured from the stylesheet itself: WCAG contrast
+// of every text colour pair, base type size, focus outline, tap targets.
+const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+const varOf = (name) => css.match(new RegExp(`--${name}:(#[0-9a-f]{6})`))[1];
+const luminance = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const pairs = [
+  ["ink on page", varOf("ink"), varOf("bg")],
+  ["muted on page", varOf("muted"), varOf("bg")],
+  ["white on teal button", "#ffffff", varOf("teal")],
+  ["amber on page", varOf("amber"), varOf("bg")],
+  ["danger on white", varOf("danger"), "#ffffff"],
+  ["teal-dark on teal-soft", varOf("teal-dark"), varOf("teal-soft")],
+];
+for (const [name, fg, bg] of pairs)
+  assert(contrast(fg, bg) >= 4.5, `${name} contrast ${contrast(fg, bg).toFixed(2)} < 4.5`);
+assert(css.includes("--base:20px"), "base type is 20px before any text-size setting");
+assert(css.includes("body.big-text{--base:24px}"), "large-text mode reaches 24px base");
+assert(css.includes(":focus-visible{outline:4px"), "keyboard focus outline is 4px");
+assert(css.includes("min-height:3.6rem"), "next-dose tick button is at least 3.6rem tall");
+console.log("✓ accessibility measured (6 colour pairs ≥4.5:1, 20–24px base, 4px focus)");
+
 // 3. Build + HTTP smoke test
 await new Promise((res, rej) => {
   const p = spawn("node", ["build.mjs"], { cwd: new URL(".", import.meta.url) });
@@ -225,7 +281,8 @@ try {
   for (const needle of ["MediDay", "dose-groups", "week-table-wrap", "med-dialog", "share-dialog",
     "family-sync", "reminders", "report-body", "photo-input", "manifest.webmanifest", "data-tour",
     "family-alerts", "alert-settings", "voice-banner", "stock-banner", "tour-overlay",
-    "btn-guided-tour", "f-stock", "btn-voice-check", "data-i18n"])
+    "btn-guided-tour", "f-stock", "btn-voice-check", "data-i18n",
+    "sync-qr", "share-qr", "print-qr"])
     assert(html.includes(needle), `index.html missing ${needle}`);
   console.log("✓ build + HTTP smoke test (shell, PWA assets, sample label)");
 } finally {

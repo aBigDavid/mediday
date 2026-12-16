@@ -70,6 +70,9 @@ const I18N = {
     stockHint: "Leave blank if you don't want to count. MediDay subtracts one each time a dose is ticked off, and warns you — and family — before you run out.",
     colourLegend: "Colour", deleteBtn: "Delete", cancelBtn: "Cancel", saveMed: "Save medicine",
     liveLink: "Live link", liveTag: "updates as doses are ticked",
+    qrCaption: "Family can scan this code with their phone camera to open the live view \u2014 no typing, no account. Print the weekly chart and it travels with it, for the fridge door.",
+    qrAlt: "QR code for the family live link",
+    qrPrintCaption: "Family: scan to see today's medicines live",
     snapshotLink: "Snapshot link", snapTag: "works with no server",
     snapDesc: "A one-time copy of the list, carried inside the link itself. It will not update when doses are ticked.",
     closeBtn: "Close", copySnap: "Copy snapshot link", copyLive: "Copy live link", undoBtn: "Undo",
@@ -291,6 +294,9 @@ const I18N = {
     stockHint: "不想数就留空。每次打勾 MediDay 自动减一片，快吃完时提前提醒您和家人补药。",
     colourLegend: "颜色", deleteBtn: "删除", cancelBtn: "取消", saveMed: "保存药品",
     liveLink: "实时链接", liveTag: "打勾后立刻更新",
+    qrCaption: "家人用手机相机扫这个码，就能打开实时页面——不用打字，不用注册。打印周表时二维码会一起印出来，贴冰箱门上正好。",
+    qrAlt: "家人实时链接的二维码",
+    qrPrintCaption: "家人扫码，实时看今天的吃药情况",
     snapshotLink: "快照链接", snapTag: "不需要服务器",
     snapDesc: "清单的一次性副本，就藏在链接本身里。之后打勾不会更新到这个链接。",
     closeBtn: "关闭", copySnap: "复制快照链接", copyLive: "复制实时链接", undoBtn: "撤销",
@@ -646,6 +652,237 @@ function decodeShare(code) {
 function pickToday(taken) {
   const prefix = todayKey() + "|";
   return Object.fromEntries(Object.entries(taken || {}).filter(([k]) => k.startsWith(prefix)));
+}
+
+/* ---------- QR code for the family link (pure, unit-tested) ----------
+   Byte mode, error-correction level M, versions 1-10 (up to 213 bytes —
+   plenty for a family link). Written from the QR specification so the
+   page stays dependency-free and works offline; the family link never
+   leaves the device to be turned into a picture. Returns null when the
+   text is too long, and callers simply hide the QR figure. */
+const QR_M_TABLE = [
+  null,
+  { data: 16, ecc: 10, blocks: [[1, 16]], rem: 0, align: [] },
+  { data: 28, ecc: 16, blocks: [[1, 28]], rem: 7, align: [6, 18] },
+  { data: 44, ecc: 26, blocks: [[1, 44]], rem: 7, align: [6, 22] },
+  { data: 64, ecc: 18, blocks: [[2, 32]], rem: 7, align: [6, 26] },
+  { data: 86, ecc: 24, blocks: [[2, 43]], rem: 7, align: [6, 30] },
+  { data: 108, ecc: 16, blocks: [[4, 27]], rem: 7, align: [6, 34] },
+  { data: 124, ecc: 18, blocks: [[4, 31]], rem: 0, align: [6, 22, 38] },
+  { data: 154, ecc: 22, blocks: [[2, 38], [2, 39]], rem: 0, align: [6, 24, 42] },
+  { data: 182, ecc: 22, blocks: [[3, 36], [2, 37]], rem: 0, align: [6, 26, 46] },
+  { data: 216, ecc: 26, blocks: [[4, 43], [1, 44]], rem: 0, align: [6, 28, 50] },
+];
+const QR_GF_EXP = new Uint8Array(512);
+const QR_GF_LOG = new Uint8Array(256);
+for (let i = 0, x = 1; i < 255; i++) {
+  QR_GF_EXP[i] = x; QR_GF_LOG[x] = i;
+  x <<= 1; if (x & 0x100) x ^= 0x11d;
+}
+for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+function qrRsDivisor(degree) {
+  const result = new Array(degree).fill(0);
+  result[degree - 1] = 1;
+  let root = 1;
+  for (let i = 0; i < degree; i++) {
+    for (let j = 0; j < result.length; j++) {
+      result[j] = QR_GF_EXP[(QR_GF_LOG[result[j]] + QR_GF_LOG[root]) % 255] && result[j]
+        ? QR_GF_EXP[(QR_GF_LOG[result[j]] + QR_GF_LOG[root]) % 255] : 0;
+      if (j + 1 < result.length) result[j] ^= result[j + 1];
+    }
+    root = QR_GF_EXP[(QR_GF_LOG[root] + 1) % 255];
+  }
+  return result;
+}
+function qrRsRemainder(data, divisor) {
+  const result = new Array(divisor.length).fill(0);
+  for (const b of data) {
+    const factor = b ^ result.shift();
+    result.push(0);
+    for (let i = 0; i < divisor.length; i++)
+      if (factor && divisor[i])
+        result[i] ^= QR_GF_EXP[(QR_GF_LOG[divisor[i]] + QR_GF_LOG[factor]) % 255];
+  }
+  return result;
+}
+function qrCodewords(bytes, version) {
+  const spec = QR_M_TABLE[version];
+  const bits = [];
+  const push = (value, length) => {
+    for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+  };
+  push(0b0100, 4);                       // byte mode
+  push(bytes.length, version >= 10 ? 16 : 8);
+  for (const b of bytes) push(b, 8);
+  const capacity = spec.data * 8;
+  push(0, Math.min(4, capacity - bits.length));   // terminator
+  while (bits.length % 8) bits.push(0);
+  for (let pad = 0xec; bits.length < capacity; pad ^= 0xec ^ 0x11) push(pad, 8);
+  const dataCw = [];
+  for (let i = 0; i < bits.length; i += 8)
+    dataCw.push(bits.slice(i, i + 8).reduce((a, bit) => (a << 1) | bit, 0));
+  const divisor = qrRsDivisor(spec.ecc);
+  const blocks = [];
+  let offset = 0;
+  for (const [count, perBlock] of spec.blocks)
+    for (let i = 0; i < count; i++) {
+      const block = dataCw.slice(offset, offset + perBlock);
+      offset += perBlock;
+      blocks.push({ data: block, ecc: qrRsRemainder(block, divisor) });
+    }
+  const out = [];
+  const maxData = Math.max(...blocks.map((b) => b.data.length));
+  for (let i = 0; i < maxData; i++)
+    for (const b of blocks) if (i < b.data.length) out.push(b.data[i]);
+  for (let i = 0; i < spec.ecc; i++)
+    for (const b of blocks) out.push(b.ecc[i]);
+  return out;
+}
+function qrPenalty(modules, size) {
+  let score = 0;
+  const lines = [];
+  for (let y = 0; y < size; y++) lines.push(modules[y]);
+  for (let x = 0; x < size; x++) lines.push(modules.map((row) => row[x]));
+  for (const line of lines) {                       // rule 1: long runs
+    let run = 1;
+    for (let i = 1; i <= size; i++) {
+      if (i < size && line[i] === line[i - 1]) run++;
+      else { if (run >= 5) score += run - 2; run = 1; }
+    }
+  }
+  for (let y = 0; y < size - 1; y++)                // rule 2: 2x2 blocks
+    for (let x = 0; x < size - 1; x++)
+      if (modules[y][x] === modules[y][x + 1] &&
+          modules[y][x] === modules[y + 1][x] &&
+          modules[y][x] === modules[y + 1][x + 1]) score += 3;
+  const pattern = [1, 0, 1, 1, 1, 0, 1];            // rule 3: finder-like
+  for (const line of lines)
+    for (let i = 0; i + 7 <= size; i++) {
+      if (!pattern.every((v, j) => line[i + j] === v)) continue;
+      const before = i >= 4 && line.slice(i - 4, i).every((v) => !v);
+      const after = i + 11 <= size && line.slice(i + 7, i + 11).every((v) => !v);
+      if (before || after) score += 40;
+    }
+  let dark = 0;                                     // rule 4: balance
+  for (const row of modules) for (const v of row) dark += v;
+  const total = size * size;
+  const k = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+  return score + Math.max(0, k) * 10;
+}
+function qrMatrix(text) {
+  const bytes = [...new TextEncoder().encode(String(text))];
+  let version = 0;
+  for (let v = 1; v <= 10; v++) {
+    const spec = QR_M_TABLE[v];
+    if (4 + (v >= 10 ? 16 : 8) + bytes.length * 8 <= spec.data * 8) { version = v; break; }
+  }
+  if (!version) return null;
+  const spec = QR_M_TABLE[version];
+  const size = version * 4 + 17;
+  const codewords = qrCodewords(bytes, version);
+  const dataBits = [];
+  for (const cw of codewords) for (let i = 7; i >= 0; i--) dataBits.push((cw >>> i) & 1);
+  for (let i = 0; i < spec.rem; i++) dataBits.push(0);
+
+  const build = (mask) => {
+    const modules = Array.from({ length: size }, () => new Array(size).fill(0));
+    const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, v) => { modules[y][x] = v ? 1 : 0; isFunc[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(i, 6, i % 2 === 0); set(6, i, i % 2 === 0); }
+    const finder = (cx, cy) => {
+      for (let dy = -4; dy <= 4; dy++)
+        for (let dx = -4; dx <= 4; dx++) {
+          const x = cx + dx, y = cy + dy;
+          if (x < 0 || x >= size || y < 0 || y >= size) continue;
+          const d = Math.max(Math.abs(dx), Math.abs(dy));
+          set(x, y, d !== 2 && d !== 4);
+        }
+    };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    for (const cy of spec.align)
+      for (const cx of spec.align) {
+        if ((cx === 6 && cy === 6) || (cx === 6 && cy === size - 7) ||
+            (cx === size - 7 && cy === 6)) continue;
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++)
+            set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }
+    // Reserve format areas (filled after masking) and the dark module.
+    for (let i = 0; i < 9; i++) {
+      if (!isFunc[8][i]) set(i, 8, 0);
+      if (!isFunc[i][8]) set(8, i, 0);
+    }
+    for (let i = 0; i < 8; i++) { set(size - 1 - i, 8, 0); set(8, size - 1 - i, 0); }
+    set(8, size - 8, 1);
+    if (version >= 7) {
+      let rem = version;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      const bits = (version << 12) | rem;
+      for (let i = 0; i < 18; i++) {
+        const v = (bits >>> i) & 1;
+        set(size - 11 + (i % 3), Math.floor(i / 3), v);
+        set(Math.floor(i / 3), size - 11 + (i % 3), v);
+      }
+    }
+    // Place data in the upward zigzag, skipping column 6.
+    let bitIndex = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++)
+        for (let j = 0; j < 2; j++) {
+          const x = right - j;
+          const upward = ((right + 1) & 2) === 0;
+          const y = upward ? size - 1 - vert : vert;
+          if (!isFunc[y][x] && bitIndex < dataBits.length)
+            modules[y][x] = dataBits[bitIndex++];
+        }
+    }
+    const maskFn = [
+      (x, y) => (x + y) % 2 === 0,
+      (x, y) => y % 2 === 0,
+      (x) => x % 3 === 0,
+      (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0,
+      (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
+      (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0,
+      (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0,
+    ][mask];
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++)
+        if (!isFunc[y][x] && maskFn(x, y)) modules[y][x] ^= 1;
+    // Format information: level M is 00, BCH(15,5), masked with 0x5412.
+    const formatData = mask;
+    let rem = formatData;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const formatBits = ((formatData << 10) | rem) ^ 0x5412;
+    const bit = (i) => (formatBits >>> i) & 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, 1);
+    return modules;
+  };
+
+  let best = null, bestScore = Infinity;
+  for (let mask = 0; mask < 8; mask++) {
+    const modules = build(mask);
+    const score = qrPenalty(modules, size);
+    if (score < bestScore) { bestScore = score; best = modules; }
+  }
+  return { version, size, modules: best };
+}
+function qrSvg(text, label) {
+  const qr = qrMatrix(text);
+  if (!qr) return "";
+  const quiet = 4, total = qr.size + quiet * 2;
+  let path = "";
+  for (let y = 0; y < qr.size; y++)
+    for (let x = 0; x < qr.size; x++)
+      if (qr.modules[y][x]) path += `M${x + quiet} ${y + quiet}h1v1h-1z`;
+  return `<svg class="qr-svg" viewBox="0 0 ${total} ${total}" role="img" aria-label="${esc(label)}">` +
+    `<rect width="${total}" height="${total}" fill="#fff"/><path d="${path}" fill="#111"/></svg>`;
 }
 
 /* ---------- sync payload conversion (pure, unit-tested) ---------- */
@@ -1136,6 +1373,16 @@ function renderWeek() {
   $("#week-table-wrap").innerHTML = rows.length
     ? `<table class="week"><thead><tr><th>${esc(t("colMedicine"))}</th><th>${esc(t("colTime"))}</th>${days.map((d, i) => `<th${i === todayIdx ? ' class="today-col"' : ""}>${d}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`
     : `<p>${esc(t("noMedsYet"))}</p>`;
+  const printQr = $("#print-qr");
+  if (printQr) {
+    const qrUrl = syncCode ? familyLink(syncCode) : (liveMode ? location.href : "");
+    printQr.hidden = !qrUrl;
+    if (qrUrl && printQr.dataset.url !== qrUrl) {
+      printQr.dataset.url = qrUrl;
+      printQr.innerHTML = qrSvg(qrUrl, t("qrAlt")) +
+        `<figcaption>${esc(t("qrPrintCaption"))}</figcaption>`;
+    }
+  }
 }
 
 function renderCabinet() {
@@ -1159,6 +1406,12 @@ function renderSync() {
     const url = familyLink(syncCode);
     if ($("#sync-url").value !== url) $("#sync-url").value = url;
     $("#btn-sync-preview").href = url;
+    const qrBox = $("#sync-qr");
+    if (qrBox && qrBox.dataset.url !== url) {
+      qrBox.dataset.url = url;
+      qrBox.innerHTML = qrSvg(url, t("qrAlt")) +
+        `<figcaption>${esc(t("qrCaption"))}</figcaption>`;
+    }
   }
 }
 
@@ -1595,6 +1848,10 @@ function openShareDialog() {
   $("#btn-copy-live").hidden = !live;
   $("#btn-share-live-on").hidden = live;
   $("#share-live-note").textContent = t(live ? "shareLiveNoteOn" : "shareLiveNoteOff");
+  const shareQr = $("#share-qr");
+  shareQr.hidden = !live;
+  if (live) shareQr.innerHTML = qrSvg(familyLink(syncCode), t("qrAlt")) +
+    `<figcaption>${esc(t("qrCaption"))}</figcaption>`;
   $("#share-dialog").showModal();
 }
 $("#btn-share").addEventListener("click", openShareDialog);
