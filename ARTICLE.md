@@ -139,7 +139,19 @@ zxing-cpp; the family-link matrix is now pinned in the test suite.
 Accessibility numbers are measured the same way, straight from the
 stylesheet: every text colour pair passes WCAG contrast of at least
 4.5:1 (body text 13.94:1), base type starts at 20px and reaches 24px in
-large-text mode, and the keyboard focus outline is 4px.
+large-text mode, the keyboard focus outline is 4px, every button is at
+least 55px tall and the smallest tap target anywhere is 44px.
+
+Watching other entries in this hackathon also sharpened two things.
+Medicines expire, and older adults are the people most likely to be
+handed a bottle that has quietly gone out of date: MediDay now records
+the expiry date printed on the bottle and warns in large type 30 days
+ahead and again once it has passed — on today's list, in the cabinet,
+on the printed fridge chart and in the family view — always saying
+"ask a pharmacist", never "safe to take". And when the connection
+drops, a plain banner says MediDay still works offline and that ticks
+are saved on the device and will sync when the connection returns,
+instead of leaving someone wondering whether their tap counted.
 
 ## What it costs to run
 

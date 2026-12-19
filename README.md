@@ -27,7 +27,11 @@ doses were taken. No account, no password, nothing to install.
   hours 22:00–07:00 by default, deduplicated per dose. **Stock/refill**:
   check-off decrements pill count, low stock warns in large type, and
   crossing the refill threshold sends family a single "time to refill" push
-  (re-armed after restock).
+  (re-armed after restock). **Expiry warnings**: record the date printed
+  on the bottle and MediDay warns in large type 30 days before it expires
+  and again once it has — on today's list, in the cabinet, on the printed
+  fridge chart, and in the family view — always with "ask a pharmacist",
+  never "safe to take".
 - **Voice reminders**: at the dose minute MediDay speaks "Time to take X"
   (English or Chinese), repeating after 5 and 10 minutes until ticked off or
   dismissed; saying "I took it" / “吃了” can tick off the next due dose where
@@ -36,7 +40,9 @@ doses were taken. No account, no password, nothing to install.
 - **Full Chinese UI**: every string, date and reminder in zh-CN or English
   (device language on first visit, one-tap toggle; user-typed medicine names
   are never translated).
-- **Dose-time reminders**: installable PWA, works offline, Web Push
+- **Dose-time reminders**: installable PWA, works offline (a clear banner
+  says so, and ticks are saved on-device and sync when the connection
+  returns), Web Push
   notifications that stay until dismissed and open straight to the tick button.
 - **Add by photo**: photograph a pharmacy label; Amazon Rekognition OCR plus a
   directions parser prefills name, dose and times for the user to confirm in
@@ -63,7 +69,11 @@ Accessibility is measured from the stylesheet in `npm test`: all six text
 colour pairs pass WCAG contrast ≥4.5:1 (body text 13.94:1, secondary
 6.61:1, white on the teal button 5.47:1), base type is 20px (24px in
 large-text mode) before any setting, the keyboard focus outline is 4px,
-and the next-dose tick button is at least 3.6rem tall. The family-link QR
+the next-dose tick button is at least 3.6rem tall, every button is at
+least 2.75rem (55px) tall, and the smallest tap target anywhere is
+2.2rem (44px). Expiry logic is unit-tested at the boundaries (30-day
+warning window, expiry day itself still usable, impossible dates
+rejected) in both `npm test` and the backend state validator. The family-link QR
 matrix is pinned by a known-answer test after decoding six rendered codes
 (family URL, plain URL, Chinese text, 150- and 213-byte payloads) back to
 their exact text with zxing-cpp. Method and honest limitations in

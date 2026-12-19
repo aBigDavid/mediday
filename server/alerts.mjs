@@ -337,6 +337,13 @@ export function validateState(meds, events) {
       )
         return "med.refillAt must be null or a number between 0 and 1000";
     }
+    // expiry contract: absent/null, or a real YYYY-MM-DD date.
+    if (m.expires !== undefined && m.expires !== null) {
+      const mm = typeof m.expires === "string" && m.expires.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const d = mm && new Date(Date.UTC(+mm[1], +mm[2] - 1, +mm[3]));
+      if (!mm || d.getUTCFullYear() !== +mm[1] || d.getUTCMonth() !== +mm[2] - 1 || d.getUTCDate() !== +mm[3])
+        return "med.expires must be null or a YYYY-MM-DD date";
+    }
   }
   return null;
 }

@@ -220,6 +220,10 @@ scenario("validateState accepts stock/refillAt contract, rejects garbage", () =>
   assert.match(validateState([med({ stock: -1 })], []), /stock/);
   assert.match(validateState([med({ stock: "12" })], []), /stock/);
   assert.match(validateState([med({ refillAt: 100000 })], []), /refillAt/);
+  assert.equal(validateState([med({ expires: "2027-01-31" })], []), null);
+  assert.equal(validateState([med({ expires: null })], []), null);
+  assert.match(validateState([med({ expires: "31/01/2027" })], []), /expires/);
+  assert.match(validateState([med({ expires: "2027-02-30" })], []), /expires/);
 });
 scenario("dedupe pruning keeps yesterday + refill keys, drops older", () => {
   const kept = pruneDedupeKeys(

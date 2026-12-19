@@ -112,6 +112,15 @@ const I18N = {
     editBtn: "Edit", noMedsYet: "No medicines yet.",
     stockLeft: "{n} left", stockDays: "about {n} days left", stockOut: "none left — refill now",
     refillSoon: "refill soon",
+    expiryLabel: "Expiry date on the bottle (optional)",
+    expiryHint: "MediDay warns you 30 days before a medicine expires, and again once it has — ask a pharmacist before taking expired medicine.",
+    expiresOn: "expires {date}", expiresInDays: "expires in {n} days ({date})",
+    expiresToday: "expires today ({date})", expiredOn: "expired {date} — ask a pharmacist",
+    expiryFlagSoon: "expiring soon", expiryFlagPast: "expired",
+    expiryBanner: "⚠ Expiry check: {list}. Please check the bottle and ask a pharmacist before taking expired medicine.",
+    expiryBannerFamily: "⚠ Expiry check: {list}. Please help check the bottle with a pharmacist.",
+    expiryItem: "{name} ({when})",
+    offlineText: "📴 You are offline. MediDay still works — today's list and ticking off are saved on this device and will sync when the connection returns.",
     stockBanner: "⚠ Running low: {list}. Time to refill — don't wait until the bottle is empty.",
     stockBannerFamily: "⚠ Running low: {list}. Please help arrange a refill before it runs out.",
     stockItem: "{name} ({n} left)",
@@ -336,6 +345,15 @@ const I18N = {
     editBtn: "编辑", noMedsYet: "还没有药品。",
     stockLeft: "剩 {n} 片", stockDays: "大约还能吃 {n} 天", stockOut: "已经吃完了——请马上补药",
     refillSoon: "快补药了",
+    expiryLabel: "药瓶上的有效期（可选）",
+    expiryHint: "药品到期前 30 天 MediDay 会提醒您，过期后也会提醒——过期药先问药师，不要自己吃。",
+    expiresOn: "有效期至 {date}", expiresInDays: "还有 {n} 天过期（{date}）",
+    expiresToday: "今天到期（{date}）", expiredOn: "已于 {date} 过期——请问药师",
+    expiryFlagSoon: "快过期了", expiryFlagPast: "已过期",
+    expiryBanner: "⚠ 有效期提醒：{list}。请检查药瓶，过期药先问药师，不要自己吃。",
+    expiryBannerFamily: "⚠ 有效期提醒：{list}。请帮忙和药师确认这瓶药还能不能吃。",
+    expiryItem: "{name}（{when}）",
+    offlineText: "📴 现在没有网络。MediDay 还能用——今天的清单和打勾都存在这台设备上，网络恢复后会自动同步。",
     stockBanner: "⚠ 药快吃完了：{list}。请及时补药——别等瓶子空了才买。",
     stockBannerFamily: "⚠ 药快吃完了：{list}。请帮忙在吃完之前补上药。",
     stockItem: "{name}（剩 {n} 片）",
@@ -540,6 +558,29 @@ function stockDaysLeft(med) {
   const perDay = med && Array.isArray(med.times) ? med.times.length : 0;
   return s === null || !perDay ? null : Math.floor(s / perDay);
 }
+/* ---------- expiry helpers (pure, unit-tested) ----------
+   med.expires is the date printed on the bottle, "YYYY-MM-DD". The
+   medicine is usable through that date; warnings start 30 days out.
+   MediDay never says "safe to take" — it says ask a pharmacist. */
+function normalizeExpiry(v) {
+  if (typeof v !== "string") return null;
+  const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]
+    ? v.trim() : null;
+}
+function expiryStatus(med, now = new Date()) {
+  const expires = normalizeExpiry(med && med.expires);
+  if (!expires) return null;
+  const [y, mo, da] = expires.split("-").map(Number);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((Date.UTC(y, mo - 1, da) - today) / 86400000);
+  return { expires, days, level: days < 0 ? "expired" : days <= 30 ? "soon" : "ok" };
+}
+function expiryMeds(meds, now = new Date()) {
+  return (meds || []).filter((m) => { const st = expiryStatus(m, now); return st && st.level !== "ok"; });
+}
 /* ---------- voice helpers (pure, unit-tested) ---------- */
 function voicePhrase(name, dose, lang) {
   if (lang === "zh") return dose ? `该吃${name}了，${dose}` : `该吃${name}了`;
@@ -607,7 +648,8 @@ function demoState(now = new Date(), lang = "en") {
     { id: uid(), name: zh ? "维生素D" : "Vitamin D", dose: zh ? "1粒 · 1000 IU" : "1 capsule · 1000 IU", note: zh ? "早餐时服用" : "With breakfast", color: COLORS[1], times: ["08:00"], stock: 30, refillAt: 7 },
     // Atorvastatin is deliberately low (3 left) so the refill warning shows in the demo.
     { id: uid(), name: zh ? "阿托伐他汀" : "Atorvastatin", dose: zh ? "1片 · 20毫克" : "1 tablet · 20 mg", note: zh ? "降胆固醇" : "For cholesterol", color: COLORS[4], times: ["21:30"], stock: 3, refillAt: 7 },
-    { id: uid(), name: zh ? "眼药水" : "Eye drops", dose: zh ? "每眼1滴" : "1 drop, each eye", note: zh ? "两次之间等5分钟" : "Wait 5 minutes between drops", color: COLORS[7], times: ["12:30", "21:30"] },
+    // Eye drops expire in 18 days so the expiry warning shows in the demo.
+    { id: uid(), name: zh ? "眼药水" : "Eye drops", dose: zh ? "每眼1滴" : "1 drop, each eye", note: zh ? "两次之间等5分钟" : "Wait 5 minutes between drops", color: COLORS[7], times: ["12:30", "21:30"], expires: dayKey(18, now) },
   ];
   const missed = new Set([
     `${dayKey(-2, now)}|${meds[1].id}|18:00`,      // evening at her daughter's
@@ -919,6 +961,8 @@ function sanitizeMeds(meds) {
     const stock = normalizeStock(m.stock);
     if (stock !== null) { med.stock = stock; med.refillAt = refillThreshold(m); }
     if (m.lowStock === true) med.lowStock = true;
+    const expires = normalizeExpiry(m.expires);
+    if (expires) med.expires = expires;
     if (typeof m.addedAt === "string" && m.addedAt) med.addedAt = m.addedAt.slice(0, 40);
     return med;
   }).filter((m) => m.times.length);
@@ -1194,13 +1238,28 @@ function stockLine(med) {
   const days = stockDaysLeft(med);
   return t("stockLeft", { n: stock }) + (days !== null && days <= 14 ? ` · ${t("stockDays", { n: days })}` : "");
 }
+function expiryLine(med, now = new Date()) {
+  const st = expiryStatus(med, now);
+  if (!st) return "";
+  const date = keyToDate(st.expires).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+  if (st.level === "expired") return t("expiredOn", { date });
+  if (st.days === 0) return t("expiresToday", { date });
+  if (st.level === "soon") return t("expiresInDays", { n: st.days, date });
+  return t("expiresOn", { date });
+}
 function renderStockBanner() {
   const banner = $("#stock-banner");
   const low = lowStockMeds(state.meds);
-  banner.hidden = !low.length || (liveMode && !liveLoaded);
+  const expiring = expiryMeds(state.meds);
+  banner.hidden = (!low.length && !expiring.length) || (liveMode && !liveLoaded);
   if (banner.hidden) return;
-  const list = low.map((m) => t("stockItem", { name: m.name, n: m.stock })).join(LANG === "zh" ? "、" : ", ");
-  $("#stock-banner-text").textContent = t(readOnly ? "stockBannerFamily" : "stockBanner", { list });
+  const joiner = LANG === "zh" ? "、" : ", ";
+  const parts = [];
+  if (low.length) parts.push(t(readOnly ? "stockBannerFamily" : "stockBanner",
+    { list: low.map((m) => t("stockItem", { name: m.name, n: m.stock })).join(joiner) }));
+  if (expiring.length) parts.push(t(readOnly ? "expiryBannerFamily" : "expiryBanner",
+    { list: expiring.map((m) => t("expiryItem", { name: m.name, when: expiryLine(m) })).join(joiner) }));
+  $("#stock-banner-text").textContent = parts.join(" ");
 }
 function renderLiveBanner() {
   const banner = $("#live-banner");
@@ -1278,7 +1337,7 @@ function renderDoses(doses, now) {
     html += `<article class="dose ${d.taken ? "taken" : ""} ${overdue ? "overdue" : ""}" style="--c:${esc(d.med.color)}">
       <div class="time">${fmtTime(d.time)}<small>${esc(t("group" + g))}</small></div>
       <div class="what">
-        <div class="name">${esc(d.med.name)}${overdue ? `<span class="due-flag">${esc(t("dueFlag"))}</span>` : ""}${low ? `<span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}</div>
+        <div class="name">${esc(d.med.name)}${overdue ? `<span class="due-flag">${esc(t("dueFlag"))}</span>` : ""}${low ? `<span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}${(() => { const st = expiryStatus(d.med); return st && st.level !== "ok" ? `<span class="due-flag stock-flag">⚠ ${esc(t(st.level === "expired" ? "expiryFlagPast" : "expiryFlagSoon"))}</span>` : ""; })()}</div>
         <div class="detail">${esc([d.med.dose, d.med.note, stockLine(d.med)].filter(Boolean).join(" · "))}</div>
       </div>
       <button class="check-btn" type="button" data-check="${esc(d.key)}" ${readOnly ? "disabled" : ""}
@@ -1366,7 +1425,7 @@ function renderWeek() {
     for (const time of [...med.times].sort())
       rows.push(`<tr>
         <td class="med-cell"><span class="dot" style="--c:${esc(med.color)}"></span>${esc(med.name)}
-          <small>${esc([med.dose, med.note, stockLine(med)].filter(Boolean).join(" · "))}</small></td>
+          <small>${esc([med.dose, med.note, stockLine(med), expiryLine(med)].filter(Boolean).join(" · "))}</small></td>
         <td><strong>${fmtTime(time)}</strong></td>
         ${days.map((_, i) => `<td class="tick${i === todayIdx ? " today-col" : ""}">☐</td>`).join("")}
       </tr>`);
@@ -1390,7 +1449,7 @@ function renderCabinet() {
   ul.innerHTML = state.meds.map((med) => `<li>
       <span class="dot" style="--c:${esc(med.color)}"></span>
       <div class="what"><div class="name">${esc(med.name)}</div>
-      <div class="detail">${esc([med.dose, med.times.map(fmtTime).join(LANG === "zh" ? "、" : ", "), med.note, stockLine(med)].filter(Boolean).join(" · "))}${isLowStock(med) ? ` <span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}</div></div>
+      <div class="detail">${esc([med.dose, med.times.map(fmtTime).join(LANG === "zh" ? "、" : ", "), med.note, stockLine(med), expiryLine(med)].filter(Boolean).join(" · "))}${isLowStock(med) ? ` <span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}</div></div>
       ${readOnly ? "" : `<button class="btn btn-ghost" type="button" data-edit="${esc(med.id)}">${esc(t("editBtn"))}</button>`}
     </li>`).join("") || `<li>${esc(t("noMedsYet"))}</li>`;
   ul.querySelectorAll("[data-edit]").forEach((btn) =>
@@ -1514,6 +1573,7 @@ function openMedDialog(id = null, focusPhoto = false) {
   $("#f-note").value = med?.note || "";
   $("#f-stock").value = med && normalizeStock(med.stock) !== null ? med.stock : "";
   $("#f-refill").value = med ? refillThreshold(med) : 7;
+  $("#f-expires").value = med ? (normalizeExpiry(med.expires) || "") : "";
   formTimes = med ? [...med.times] : ["08:00"];
   formColor = med?.color || COLORS[state.meds.length % COLORS.length];
   $("#btn-delete-med").hidden = !med;
@@ -1549,6 +1609,8 @@ $("#med-form").addEventListener("submit", (e) => {
   };
   const stock = normalizeStock($("#f-stock").value);
   if (stock !== null) { med.stock = stock; med.refillAt = normalizeStock($("#f-refill").value) ?? 7; }
+  const expires = normalizeExpiry($("#f-expires").value);
+  if (expires) med.expires = expires;
   const existing = editingId ? state.meds.find((m) => m.id === editingId) : null;
   med.addedAt = existing?.addedAt || new Date().toISOString();
   state.demo = false;
@@ -2430,10 +2492,14 @@ if (liveMode) {
 } else if (syncCode && !readOnly) {
   pushState(); // reconcile: this device is the source of truth
 }
+function renderOffline() { $("#offline-banner").hidden = navigator.onLine; }
 window.addEventListener("online", () => {
+  renderOffline();
   if (liveMode) pollLive();
   else if (syncCode && !readOnly) pushState();
 });
+window.addEventListener("offline", renderOffline);
+renderOffline();
 setInterval(() => { // keep "next dose" honest, without stealing focus mid-task
   const a = document.activeElement;
   if (a && a !== document.body && a.closest("dialog, input, textarea, select")) return;

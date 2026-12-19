@@ -45,9 +45,30 @@ AWS CLI 2.43.7; sign-in via `aws login --remote` approved by account owner.
   base type, 4px focus outline). `npm test` and `npm run test:backend`
   (33/33) green locally; production still serves the 2026-12-13 v3 build
   (200, `/api/health` → `{"ok":true,"db":true}`, checked 2026-12-16).
+- [x] Pushed to GitHub aBigDavid/mediday (commit cd868cd, 2026-12-16).
 - [ ] Deploy this round: AWS CLI session expired (`aws sts` → "Your
   session has expired"); needs the account owner to re-run `aws login`,
   then `aws amplifygen3 deploy -e production` and live verification.
 - Note: the per-minute EventBridge → Lambda → `/api/cron/dispatch` call
   keeps the production backend active, so the Basic plan's 7-day idle
   pause does not apply to the judged URL.
+
+## 2026-12-19 optimisation round (deploy still pending owner re-login)
+
+- Competitor scan of Builder Center (about 56 most-recently-modified
+  projects, back to ~2026-12-15): 10 new Social Good entries since
+  2026-12-16 (Plainlab, Melton Quest, Yojana Saathi, ScribeSync, Kidora,
+  WasteConnect, Chalkback, RotiBank, LearnBeyond, Cocuyo); still no
+  second elderly-medication entry. Detail in competitors.md.
+- Borrowed and shipped locally: medicine expiry warnings (30-day window,
+  expiry day usable, "ask a pharmacist" wording; dose list, cabinet,
+  printed chart, family banner; server state validator accepts/rejects
+  the field), 44px minimum tap targets measured in `npm test` (buttons
+  55px), and an offline banner stating ticks are saved on-device and
+  sync on reconnect.
+- `npm test` and `npm run test:backend` (33/33) green locally, including
+  new expiry boundary tests. Production still serves the 2026-12-13 v3
+  build: https://mediday.amplify.app answers 200 and `/api/health`
+  returns `{"ok":true,"db":true}` (checked 2026-12-19). The 12-16 QR
+  round and this round both await the account owner re-running
+  `aws login` before `aws amplifygen3 deploy -e production`.

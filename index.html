@@ -84,6 +84,10 @@
   <p id="stock-banner-text"></p>
 </div>
 
+<div id="offline-banner" class="banner no-print" role="status" hidden>
+  <p data-i18n="offlineText">📴 You are offline. MediDay still works — today's list and ticking off are saved on this device and will sync when the connection returns.</p>
+</div>
+
 <main>
   <section class="hero no-print" aria-labelledby="greeting">
     <div>
@@ -356,6 +360,10 @@
         </label>
       </div>
       <p class="privacy-line" id="stock-hint" data-i18n="stockHint">Leave blank if you don't want to count. MediDay subtracts one each time a dose is ticked off, and warns you — and family — before you run out.</p>
+      <label><span data-i18n="expiryLabel">Expiry date on the bottle (optional)</span>
+        <input id="f-expires" type="date" aria-describedby="expiry-hint">
+      </label>
+      <p class="privacy-line" id="expiry-hint" data-i18n="expiryHint">MediDay warns you 30 days before a medicine expires, and again once it has — ask a pharmacist before taking expired medicine.</p>
     </fieldset>
     <fieldset>
       <legend data-i18n="colourLegend">Colour</legend>

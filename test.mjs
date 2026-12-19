@@ -49,8 +49,9 @@ const eventsFromTaken = new Function(`${grab("eventsFromTaken")}; return eventsF
 const takenFromEvents = new Function(`${grab("takenFromEvents")}; return takenFromEvents;`)();
 const normalizeStock = new Function(`${grab("normalizeStock")}; return normalizeStock;`)();
 const refillThreshold = new Function("normalizeStock", `${grab("refillThreshold")}; return refillThreshold;`)(normalizeStock);
-const sanitizeMeds = new Function("COLORS", "normalizeStock", "refillThreshold",
-  `${grab("sanitizeMeds")}; return sanitizeMeds;`)(COLORS, normalizeStock, refillThreshold);
+const normalizeExpiry = new Function(`${grab("normalizeExpiry")}; return normalizeExpiry;`)();
+const sanitizeMeds = new Function("COLORS", "normalizeStock", "refillThreshold", "normalizeExpiry",
+  `${grab("sanitizeMeds")}; return sanitizeMeds;`)(COLORS, normalizeStock, refillThreshold, normalizeExpiry);
 const I18N = new Function(`${src.match(/const I18N = \{[\s\S]*?\n\};/)[0]}; return I18N;`)();
 const translate = new Function(`${grab("translate")}; return translate;`)();
 const confidenceText = new Function("I18N", "translate", `${grab("confidenceText")}; return confidenceText;`)(I18N, translate);
@@ -170,6 +171,24 @@ assert.equal(lowStockMeds(zhDemo.meds).length, 1, "demo shows exactly one low-st
 assert.equal(lowStockMeds(demoState(new Date(), "en").meds).length, 1);
 console.log("✓ stock/refill helpers, sanitize, localised demo with one low-stock med");
 
+const expiryStatus = new Function("normalizeExpiry", `${grab("expiryStatus")}; return expiryStatus;`)(normalizeExpiry);
+const expiryMeds = new Function("expiryStatus", `${grab("expiryMeds")}; return expiryMeds;`)(expiryStatus);
+assert.equal(normalizeExpiry("2027-01-31"), "2027-01-31");
+assert.equal(normalizeExpiry("2027-02-30"), null, "impossible date rejected");
+assert.equal(normalizeExpiry("31/01/2027"), null);
+assert.equal(normalizeExpiry(null), null);
+assert.equal(sanitizeMeds([{ id: "e1", name: "Y", times: ["08:00"], expires: "2027-05-01" }])[0].expires, "2027-05-01");
+assert.equal(sanitizeMeds([{ id: "e2", name: "Y", times: ["08:00"], expires: "garbage" }])[0].expires, undefined);
+const expNow = new Date(2026, 11, 19);
+assert.deepEqual(expiryStatus({ expires: "2026-12-18" }, expNow), { expires: "2026-12-18", days: -1, level: "expired" });
+assert.equal(expiryStatus({ expires: "2026-12-19" }, expNow).level, "soon", "expiry day itself still usable, warned");
+assert.equal(expiryStatus({ expires: "2027-01-18" }, expNow).days, 30);
+assert.equal(expiryStatus({ expires: "2027-01-18" }, expNow).level, "soon", "30-day warning window");
+assert.equal(expiryStatus({ expires: "2027-01-19" }, expNow).level, "ok");
+assert.equal(expiryStatus({}, expNow), null, "no expiry date = no warning");
+assert.equal(expiryMeds([{ expires: "2026-12-01" }, { expires: "2028-01-01" }, {}], expNow).length, 1);
+console.log("✓ expiry helpers (30-day warning, expiry-day usable, bad dates rejected)");
+
 const voicePhrase = new Function(`${grab("voicePhrase")}; return voicePhrase;`)();
 const matchVoiceCommand = new Function(`${grab("matchVoiceCommand")}; return matchVoiceCommand;`)();
 const pickVoiceDose = new Function(`${grab("pickVoiceDose")}; return pickVoiceDose;`)();
@@ -260,7 +279,9 @@ assert(css.includes("--base:20px"), "base type is 20px before any text-size sett
 assert(css.includes("body.big-text{--base:24px}"), "large-text mode reaches 24px base");
 assert(css.includes(":focus-visible{outline:4px"), "keyboard focus outline is 4px");
 assert(css.includes("min-height:3.6rem"), "next-dose tick button is at least 3.6rem tall");
-console.log("✓ accessibility measured (6 colour pairs ≥4.5:1, 20–24px base, 4px focus)");
+assert(css.includes("min-height:2.75rem"), "every button is at least 2.75rem (55px at 20px base) tall");
+assert(css.includes("width:2.2rem;height:2.2rem"), "smallest tap target (remove-time) is 2.2rem = 44px");
+console.log("✓ accessibility measured (6 colour pairs ≥4.5:1, 20–24px base, 4px focus, ≥44px targets)");
 
 // 3. Build + HTTP smoke test
 await new Promise((res, rej) => {
@@ -282,7 +303,7 @@ try {
     "family-sync", "reminders", "report-body", "photo-input", "manifest.webmanifest", "data-tour",
     "family-alerts", "alert-settings", "voice-banner", "stock-banner", "tour-overlay",
     "btn-guided-tour", "f-stock", "btn-voice-check", "data-i18n",
-    "sync-qr", "share-qr", "print-qr"])
+    "sync-qr", "share-qr", "print-qr", "f-expires", "offline-banner"])
     assert(html.includes(needle), `index.html missing ${needle}`);
   console.log("✓ build + HTTP smoke test (shell, PWA assets, sample label)");
 } finally {
