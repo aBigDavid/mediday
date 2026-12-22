@@ -255,6 +255,8 @@ async function checkoff(req, res) {
     const key = (e) => e && e.medId === medId && e.date === date && e.time === time;
     const idx = events.findIndex(key);
     const event = { medId, date, time, taken, at: new Date().toISOString() };
+    if (taken && typeof body.takenAt === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(body.takenAt))
+      event.takenAt = body.takenAt;
     if (idx >= 0) events[idx] = event;
     else events.push(event);
     // Keep the log bounded: drop oldest beyond 2000.

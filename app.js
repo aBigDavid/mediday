@@ -134,6 +134,13 @@ const I18N = {
     verdictMany: "Many doses missed — worth talking to the doctor or pharmacist about simplifying the routine.",
     insightEvening: "Every miss was in the evening — a bedtime reminder may fix it.",
     insightPerfect: "Not a single missed dose this week. 🎉",
+    patternGroup: "Pattern: {count} of {total} misses were {group} doses — a reminder then may fix it.",
+    patternMed: "Pattern: {count} of {total} misses were {name} — worth asking the pharmacist if its timing can be simpler.",
+    patternWeekday: "Pattern: {count} of {total} misses were on {day} — a family check-in that day may help.",
+    takenAtLine: "taken at {time} ✓",
+    earlyBtn: "Tap again if sure",
+    earlyWarn: "⚠ {name} is not due until {time}. Check you have not already taken it — if you really took it early, tap again.",
+    duplicateWarn: "⚠ You already have {name} on the list. Adding it twice can cause a double dose. If this is a different medicine, tap Save again.",
     reportRange: "{taken} of {due} doses taken · {range}",
     byMedicine: "By medicine", missedDoses: "Missed doses",
     dayAria: "{day} {date}: {taken} of {due} doses taken",
@@ -367,6 +374,13 @@ const I18N = {
     verdictMany: "漏吃比较多——值得和医生或药师商量，简化一下吃药安排。",
     insightEvening: "漏的全是晚上的药——开个睡前提醒可能就解决了。",
     insightPerfect: "这一周一顿都没漏。🎉",
+    patternGroup: "规律：漏吃的 {total} 顿里有 {count} 顿是{group}的药——那个时段加个提醒可能就解决了。",
+    patternMed: "规律：漏吃的 {total} 顿里有 {count} 顿是{name}——可以问问药师，它的时间能不能安排得简单些。",
+    patternWeekday: "规律：漏吃的 {total} 顿里有 {count} 顿在{day}——那天让家人问一声可能会好些。",
+    takenAtLine: "{time} 已吃 ✓",
+    earlyBtn: "确定就再点一次",
+    earlyWarn: "⚠ {name}要到 {time} 才吃。请先确认没有已经吃过——如果确实提前吃了，再点一次。",
+    duplicateWarn: "⚠ 清单里已经有{name}了。重复添加可能导致吃两遍。如果这是另一种药，再点一次保存。",
     reportRange: "已吃 {taken}/{due} 顿 · {range}",
     byMedicine: "按药品看", missedDoses: "漏吃的药",
     dayAria: "{day} {date} 日：已吃 {taken}/{due} 顿",
@@ -581,6 +595,55 @@ function expiryStatus(med, now = new Date()) {
 function expiryMeds(meds, now = new Date()) {
   return (meds || []).filter((m) => { const st = expiryStatus(m, now); return st && st.level !== "ok"; });
 }
+/* ---------- safety checks (pure, unit-tested) ----------
+   Taken-at time answers "did I already take it?" with a clock time, not
+   just a tick. The early-dose guard asks once before a dose more than
+   90 minutes early is ticked (a classic double-dose accident), and the
+   duplicate check asks once before the same medicine is added twice.
+   Both guards warn and let the person decide — never block, never advise. */
+function normalizeTakenAt(v) {
+  if (typeof v !== "string") return null;
+  const m = v.trim().match(/^(\d{2}):(\d{2})$/);
+  return m && +m[1] <= 23 && +m[2] <= 59 ? v.trim() : null;
+}
+function earlyDoseMinutes(time, now = new Date()) {
+  if (!/^\d{2}:\d{2}$/.test(time || "")) return 0;
+  const [h, m] = time.split(":").map(Number);
+  const diff = h * 60 + m - (now.getHours() * 60 + now.getMinutes());
+  return diff > 90 ? diff : 0;
+}
+function normalizeMedName(name) {
+  return String(name || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+function findDuplicateMed(meds, name, excludeId = null) {
+  const key = normalizeMedName(name);
+  if (!key) return null;
+  return (meds || []).find((m) => m && m.id !== excludeId && normalizeMedName(m.name) === key) || null;
+}
+/* Miss pattern: the strongest cluster among missed doses (same medicine,
+   same time of day, or same weekday), only when it is a real pattern —
+   at least 3 misses and at least 60% of them in one cluster. */
+function missPattern(missed) {
+  const list = Array.isArray(missed) ? missed : [];
+  if (list.length < 3) return null;
+  const clusters = [
+    ["med", (x) => x.med && x.med.name],
+    ["group", (x) => groupOf(x.time)],
+    ["weekday", (x) => String(keyToDate(x.date).getDay())],
+  ];
+  let best = null;
+  for (const [kind, keyOf] of clusters) {
+    const counts = new Map();
+    for (const x of list) {
+      const k = keyOf(x);
+      if (k) counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    for (const [key, count] of counts)
+      if (count >= 3 && count / list.length >= 0.6 && (!best || count > best.count))
+        best = { kind, key, count, total: list.length };
+  }
+  return best;
+}
 /* ---------- voice helpers (pure, unit-tested) ---------- */
 function voicePhrase(name, dose, lang) {
   if (lang === "zh") return dose ? `该吃${name}了，${dose}` : `该吃${name}了`;
@@ -657,7 +720,7 @@ function demoState(now = new Date(), lang = "en") {
     `${dayKey(-5, now)}|${meds[3].id}|21:30`,   // fell asleep early
     `${dayKey(-5, now)}|${meds[4].id}|21:30`,
   ]);
-  const taken = {};
+  const taken = {}, takenAt = {};
   const nowMin = now.getHours() * 60 + now.getMinutes();
   for (let offset = -6; offset <= 0; offset++) {
     for (const med of meds) {
@@ -669,15 +732,16 @@ function demoState(now = new Date(), lang = "en") {
           if (h * 60 + m > nowMin - 30) continue; // today's recent/next doses stay tappable
         }
         taken[key] = true;
+        takenAt[key] = time; // demo: taken at the scheduled time
       }
     }
   }
-  return { demo: true, person: zh ? "王奶奶" : "Margaret", meds, taken };
+  return { demo: true, person: zh ? "王奶奶" : "Margaret", meds, taken, takenAt };
 }
 
 /* ---------- snapshot share link (base64url of UTF-8 JSON, fragment only) ---------- */
 function encodeShare(state) {
-  const payload = { p: state.person, m: state.meds, t: pickToday(state.taken) };
+  const payload = { p: state.person, m: state.meds, t: pickToday(state.taken), a: pickToday(state.takenAt) };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let bin = "";
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
@@ -689,7 +753,7 @@ function decodeShare(code) {
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
   const payload = JSON.parse(new TextDecoder().decode(bytes));
   if (!payload || !Array.isArray(payload.m)) throw new Error("bad share payload");
-  return { person: String(payload.p || ""), meds: payload.m, taken: payload.t || {} };
+  return { person: String(payload.p || ""), meds: payload.m, taken: payload.t || {}, takenAt: payload.a || {} };
 }
 function pickToday(taken) {
   const prefix = todayKey() + "|";
@@ -928,11 +992,25 @@ function qrSvg(text, label) {
 }
 
 /* ---------- sync payload conversion (pure, unit-tested) ---------- */
-function eventsFromTaken(taken, sinceKey = "") {
+function eventsFromTaken(taken, sinceKey = "", takenAt = {}) {
   return Object.keys(taken || {}).filter((k) => taken[k] && k.slice(0, 10) >= sinceKey).sort().map((key) => {
     const parts = key.split("|");
-    return { date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1], taken: true };
+    const event = { date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1], taken: true };
+    const at = normalizeTakenAt(takenAt && takenAt[key]);
+    if (at) event.takenAt = at;
+    return event;
   });
+}
+function takenAtFromEvents(events) {
+  const takenAt = {};
+  if (Array.isArray(events))
+    for (const e of events) {
+      if (!e || e.taken === false) continue;
+      const medId = e.medId || e.med_id || e.id;
+      const at = normalizeTakenAt(e.takenAt);
+      if (e.date && medId && e.time && at) takenAt[`${e.date}|${medId}|${e.time}`] = at;
+    }
+  return takenAt;
 }
 function takenFromEvents(events) {
   const taken = {};
@@ -1029,7 +1107,7 @@ try { syncCode = (JSON.parse(localStorage.getItem(LS_SYNC) || "null") || {}).cod
 let state = load();
 
 function load() {
-  if (liveMode) return { person: "", meds: [], taken: {} };
+  if (liveMode) return { person: "", meds: [], taken: {}, takenAt: {} };
   const m = location.hash.match(/#share=([A-Za-z0-9_-]+)/);
   if (m) {
     try {
@@ -1043,7 +1121,7 @@ function load() {
     const raw = localStorage.getItem(LS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.meds)) { parsed.taken = parsed.taken || {}; return parsed; }
+      if (parsed && Array.isArray(parsed.meds)) { parsed.taken = parsed.taken || {}; parsed.takenAt = parsed.takenAt || {}; return parsed; }
     }
   } catch { /* corrupted storage -> demo */ }
   const demo = demoState(new Date(), LANG);
@@ -1095,7 +1173,7 @@ async function pushState() {
   try {
     const data = await api("/api/state", {
       method: "PUT",
-      body: { code: syncCode, person: state.person || "", meds: state.meds, events: eventsFromTaken(state.taken, dayKey(-60)) },
+      body: { code: syncCode, person: state.person || "", meds: state.meds, events: eventsFromTaken(state.taken, dayKey(-60), state.takenAt) },
     });
     lastServerUpdate = parseUpdatedAt(data.updatedAt) || Date.now();
     setSyncStatus(t("synced", { ago: agoText((Date.now() - lastServerUpdate) / 1000) }));
@@ -1134,9 +1212,10 @@ async function pollLive() {
       person: String(data.person || state.person || ""),
       meds: sanitizeMeds(data.meds),
       taken: takenFromEvents(data.events ?? data.taken),
+      takenAt: takenAtFromEvents(data.events),
     };
-    const changed = JSON.stringify([next.person, next.meds, next.taken]) !==
-      JSON.stringify([state.person, state.meds, state.taken]);
+    const changed = JSON.stringify([next.person, next.meds, next.taken, next.takenAt]) !==
+      JSON.stringify([state.person, state.meds, state.taken, state.takenAt]);
     state = next;
     liveLoaded = true; liveError = false;
     lastLiveFetch = Date.now();
@@ -1317,7 +1396,7 @@ function renderNext(doses, now) {
       <div class="nd-sub">${esc([next.med.dose, next.med.note, stockLine(next.med)].filter(Boolean).join(" · "))}${sameTime > 1 ? esc(t("moreAt", { n: sameTime - 1, time: fmtTime(next.time) })) : ""}</div>
     </div>
     ${readOnly ? "" : `<button class="nd-check" type="button" data-next-check="${esc(next.key)}"
-      aria-label="${esc(t("markTakenAria", { name: next.med.name, time: fmtTime(next.time) }))}">${esc(t("iTookItCheck"))}</button>`}`;
+      aria-label="${esc(t("markTakenAria", { name: next.med.name, time: fmtTime(next.time) }))}">${esc(armedEarlyKey === next.key ? t("earlyBtn") : t("iTookItCheck"))}</button>`}`;
   const btn = el.querySelector("[data-next-check]");
   if (btn) btn.addEventListener("click", () => toggleTaken(btn.dataset.nextCheck));
 }
@@ -1332,13 +1411,15 @@ function renderDoses(doses, now) {
     if (g !== lastGroup) { html += `<h3 class="group-title">${esc(t("group" + g))}</h3>`; lastGroup = g; }
     const [dh, dm] = d.time.split(":").map(Number);
     const overdue = !d.taken && dh * 60 + dm < nowMin - 30;
-    const label = d.taken ? t("takenBtn") : readOnly ? t(overdue ? "missedBtn" : "notYet") : t("iTookIt");
+    const label = d.taken ? t("takenBtn") : readOnly ? t(overdue ? "missedBtn" : "notYet")
+      : armedEarlyKey === d.key ? t("earlyBtn") : t("iTookIt");
+    const takenAt = d.taken ? normalizeTakenAt(state.takenAt && state.takenAt[d.key]) : null;
     const low = isLowStock(d.med);
     html += `<article class="dose ${d.taken ? "taken" : ""} ${overdue ? "overdue" : ""}" style="--c:${esc(d.med.color)}">
       <div class="time">${fmtTime(d.time)}<small>${esc(t("group" + g))}</small></div>
       <div class="what">
         <div class="name">${esc(d.med.name)}${overdue ? `<span class="due-flag">${esc(t("dueFlag"))}</span>` : ""}${low ? `<span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}${(() => { const st = expiryStatus(d.med); return st && st.level !== "ok" ? `<span class="due-flag stock-flag">⚠ ${esc(t(st.level === "expired" ? "expiryFlagPast" : "expiryFlagSoon"))}</span>` : ""; })()}</div>
-        <div class="detail">${esc([d.med.dose, d.med.note, stockLine(d.med)].filter(Boolean).join(" · "))}</div>
+        <div class="detail">${esc([d.med.dose, d.med.note, stockLine(d.med), takenAt ? t("takenAtLine", { time: fmtTime(takenAt) }) : ""].filter(Boolean).join(" · "))}</div>
       </div>
       <button class="check-btn" type="button" data-check="${esc(d.key)}" ${readOnly ? "disabled" : ""}
         aria-pressed="${d.taken}" aria-label="${esc(t(d.taken ? "undoAria" : "markTakenAria", { name: d.med.name, time: fmtTime(d.time) }))}">
@@ -1365,9 +1446,19 @@ function renderReport(now = new Date()) {
   const verdict = t(r.pct >= 95 ? "verdictExcellent" : r.pct >= 85 ? "verdictGood"
     : r.pct >= 70 ? "verdictSome" : "verdictMany");
   const eveningMisses = r.missed.filter((x) => groupOf(x.time) === "Evening" || groupOf(x.time) === "Bedtime").length;
-  const insight = r.missed.length >= 2 && eveningMisses === r.missed.length
-    ? t("insightEvening")
-    : r.missed.length === 0 ? t("insightPerfect") : "";
+  const pattern = missPattern(r.missed);
+  const patternText = !pattern ? ""
+    : pattern.kind === "med" ? t("patternMed", pattern)
+    : pattern.kind === "group" ? t("patternGroup", { ...pattern, group: LANG === "zh" ? t("group" + pattern.key) : t("group" + pattern.key).toLowerCase() })
+    : t("patternWeekday", { ...pattern, day: (() => {
+        const d = new Date(2026, 11, 20 + Number(pattern.key)); // a Sunday + weekday index
+        const name = d.toLocaleDateString(locale(), { weekday: "long" });
+        return LANG === "zh" ? name : `${name}s`;
+      })() });
+  const insight = patternText
+    || (r.missed.length >= 2 && eveningMisses === r.missed.length
+      ? t("insightEvening")
+      : r.missed.length === 0 ? t("insightPerfect") : "");
   const dayBars = r.days.map((d) => {
     const dt = keyToDate(d.date);
     const label = dt.toLocaleDateString(locale(), { weekday: "short" });
@@ -1476,9 +1567,26 @@ function renderSync() {
 
 /* ---------- actions ---------- */
 let lastToggle = null, toastTimer = null;
-function toggleTaken(key) {
+let armedEarlyKey = null, armedEarlyTimer = null;
+function toggleTaken(key, opts = {}) {
   if (readOnly || typeof key !== "string" || !key.includes("|")) return;
   const was = !!state.taken[key];
+  /* Early-dose guard: ticking more than 90 minutes early asks once, in
+     large type, before it counts. Voice check-off passes confirmed —
+     saying "done" out loud is already the confirmation. */
+  if (!was && !opts.confirmed && armedEarlyKey !== key) {
+    const doseTime = key.split("|").pop();
+    if (earlyDoseMinutes(doseTime)) {
+      const dose = todaysDoses().find((d) => d.key === key);
+      armedEarlyKey = key;
+      clearTimeout(armedEarlyTimer);
+      armedEarlyTimer = setTimeout(() => { armedEarlyKey = null; render(); }, 15000);
+      render();
+      showToast(t("earlyWarn", { name: dose ? dose.med.name : t("doseWord"), time: fmtTime(doseTime) }), { undo: false });
+      return;
+    }
+  }
+  if (armedEarlyKey === key) { armedEarlyKey = null; clearTimeout(armedEarlyTimer); }
   const parts0 = key.split("|");
   const med = state.meds.find((m) => m.id === parts0.slice(1, -1).join("|"));
   /* Stock: check-off takes one pill out of the bottle; undo puts back
@@ -1496,7 +1604,13 @@ function toggleTaken(key) {
       delete state.stockDeltas[key];
     }
   }
-  if (was) delete state.taken[key]; else state.taken[key] = true;
+  state.takenAt = state.takenAt || {};
+  if (was) { delete state.taken[key]; delete state.takenAt[key]; }
+  else {
+    state.taken[key] = true;
+    const now = new Date();
+    state.takenAt[key] = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
   lastToggle = key;
   if (!was) stopVoiceFor(key); // ticked off -> no more spoken repeats for this dose
   save(); render(); scheduleSync();
@@ -1508,12 +1622,13 @@ function toggleTaken(key) {
     const parts = key.split("|");
     api("/api/checkoff", {
       method: "POST",
-      body: { code: syncCode, date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1], taken: !was },
+      body: { code: syncCode, date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1], taken: !was, takenAt: was ? null : state.takenAt[key] },
     }).catch(() => { /* the debounced state push reconciles */ });
   }
 }
-function showToast(text) {
+function showToast(text, opts = {}) {
   $("#toast-text").textContent = text;
+  $("#toast-undo").hidden = opts.undo === false;
   $("#toast").hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 6000);
@@ -1538,6 +1653,7 @@ async function copyText(text, btn, doneLabel) {
 
 /* ---------- add / edit dialog ---------- */
 let editingId = null, formTimes = [], formColor = COLORS[0];
+let duplicateArmedFor = null;
 function buildFormControls() {
   $("#time-presets").innerHTML = PRESETS.map((p) =>
     `<button type="button" class="preset" data-time="${p.time}" aria-pressed="false">${esc(t("group" + groupOf(p.time)))} · ${fmtTime(p.time)}</button>`).join("");
@@ -1578,6 +1694,7 @@ function openMedDialog(id = null, focusPhoto = false) {
   formColor = med?.color || COLORS[state.meds.length % COLORS.length];
   $("#btn-delete-med").hidden = !med;
   $("#form-error").hidden = true;
+  duplicateArmedFor = null;
   syncFormControls();
   $("#med-dialog").showModal();
   (focusPhoto && !med ? $("#btn-photo") : $("#f-name")).focus();
@@ -1599,6 +1716,16 @@ $("#med-form").addEventListener("submit", (e) => {
   if (!name || !formTimes.length) {
     const err = $("#form-error");
     err.textContent = t(!name ? "errName" : "errTimes");
+    err.hidden = false;
+    return;
+  }
+  /* Duplicate check: the same medicine twice on the list is how a
+     double dose happens. Warn once, then let the person decide. */
+  const duplicate = findDuplicateMed(state.meds, name, editingId);
+  if (duplicate && duplicateArmedFor !== normalizeMedName(name)) {
+    duplicateArmedFor = normalizeMedName(name);
+    const err = $("#form-error");
+    err.textContent = t("duplicateWarn", { name: duplicate.name });
     err.hidden = false;
     return;
   }
@@ -2084,7 +2211,7 @@ $("#btn-voice-test").addEventListener("click", () => {
 $("#btn-voice-took").addEventListener("click", () => {
   const keys = [...voiceBannerKeys];
   renderVoiceBanner([]);
-  keys.forEach((k) => { if (!state.taken[k]) toggleTaken(k); });
+  keys.forEach((k) => { if (!state.taken[k]) toggleTaken(k, { confirmed: true }); });
 });
 $("#btn-voice-dismiss").addEventListener("click", () => {
   voiceBannerKeys.forEach((k) => { if (announced[k]) announced[k].count = 3; });
@@ -2137,7 +2264,7 @@ $("#btn-voice-check").addEventListener("click", () => {
     if (alts.some(matchVoiceCommand)) {
       const dose = pickVoiceDose(todaysDoses());
       if (!dose) { status.textContent = t("voiceCheckNone"); return; }
-      toggleTaken(dose.key);
+      toggleTaken(dose.key, { confirmed: true });
       status.textContent = t("voiceCheckHeard", { name: dose.med.name });
       if (prefs.voice === true) { voiceUnlocked = true; speak(t("voiceCheckHeard", { name: dose.med.name })); }
     } else {

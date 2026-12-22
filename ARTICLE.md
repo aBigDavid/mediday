@@ -153,6 +153,21 @@ drops, a plain banner says MediDay still works offline and that ticks
 are saved on the device and will sync when the connection returns,
 instead of leaving someone wondering whether their tap counted.
 
+The most dangerous moment in a medicine routine is not forgetting — it
+is taking a dose twice because nobody can remember whether the first
+one happened. So every tick in MediDay now records the clock time:
+"taken at 8:03 ✓", on the dose card and in the family view, turning
+"did I already take it?" into a question with a time for an answer.
+Ticking a dose more than 90 minutes early asks once, in large type —
+"this is not due until 9:30pm; check you have not already taken it" —
+before it counts, and adding a medicine that is already on the list
+warns once, because a duplicated entry is exactly how a double dose
+happens. Both checks only warn; the person always decides. The weekly
+report learned the same lesson: when misses cluster — the same
+medicine, the same time of day, the same weekday — it names the pattern
+instead of only reporting a percentage, because a pattern is something
+a family can actually fix.
+
 ## What it costs to run
 
 About $0 a month at this scale: Amplify Basic/free tier hosting and

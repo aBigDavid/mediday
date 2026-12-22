@@ -345,5 +345,13 @@ export function validateState(meds, events) {
         return "med.expires must be null or a YYYY-MM-DD date";
     }
   }
+  // taken-at contract: absent/null, or a real HH:MM clock time.
+  for (const e of events) {
+    if (e && e.takenAt !== undefined && e.takenAt !== null) {
+      const mm = typeof e.takenAt === "string" && e.takenAt.match(/^(\d{2}):(\d{2})$/);
+      if (!mm || +mm[1] > 23 || +mm[2] > 59)
+        return "event.takenAt must be null or an HH:MM time";
+    }
+  }
   return null;
 }

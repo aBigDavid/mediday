@@ -72,3 +72,40 @@ AWS CLI 2.43.7; sign-in via `aws login --remote` approved by account owner.
   returns `{"ok":true,"db":true}` (checked 2026-12-19). The 12-16 QR
   round and this round both await the account owner re-running
   `aws login` before `aws amplifygen3 deploy -e production`.
+
+## 2026-12-19 production deploy (rounds of 12-16 + 12-19 live)
+- [x] Owner re-login, then `aws amplifygen3 deploy --env production
+      --region us-east-2` → deployment `9kynoid4dn`, succeeded 21s,
+      backend READY, no new migrations.
+- [x] Live verified: https://mediday.amplify.app 200,
+      /api/health 200 {"ok":true,"db":true}, served app.js contains
+      expiry-reminder strings (30-day warning).
+
+## 2026-12-22 optimisation round (deploy pending owner re-login)
+
+- Competitor scan of Builder Center (60 most-recently-modified projects,
+  covering modification activity ~2026-12-17 to 12-22; gallery search is
+  unreliable, so the scan is list-based): no other elderly medication /
+  pill-management entry in the scanned set. Closest new neighbours:
+  RecallCheck (medicine recall barcode check, modified 12-20),
+  MistakeDNA (repeat-mistake pattern analysis, 12-21), Plainlab updated
+  12-21. Detail in competitors.md.
+- Borrowed and built locally: double-dose safety checks — taken-at clock
+  time on every tick (dose card, family live view via sync events,
+  snapshot link; server validates the HH:MM field), an early-dose guard
+  (ticking >90 minutes early asks once in large type; voice check-off is
+  its own confirmation), a duplicate-medicine warning when adding, and
+  miss-pattern insight in the weekly report (same medicine / time of
+  day / weekday, >=3 misses and >=60% in one cluster).
+- `npm test` (incl. new safety-check boundary tests; i18n 283 keys en+zh)
+  and `npm run test:backend` (33/33) green locally; local HTTP smoke
+  served the new build. Production still serves the 2026-12-19 build:
+  https://mediday.amplify.app answers 200 and its app.js contains the
+  expiry strings, **but `/api/health` returned `{"ok":true,"db":false}`
+  on three checks on 2026-12-22** (it returned db:true on 12-19), so the
+  production database connection is currently failing and family live
+  sync / push may be affected. AWS CLI session has expired again
+  (`aws sts` -> session expired), so investigating the database and
+  deploying this round both need the account owner to re-run `aws login`,
+  then `aws amplifygen3 deploy --env production --region us-east-2` and
+  live verification (health db:true, new safety strings in served app.js).

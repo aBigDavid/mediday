@@ -45,7 +45,9 @@ console.log("✓ dose grouping");
 const COLORS = ["#0f766e", "#b45309", "#1d4ed8", "#be185d", "#6d28d9", "#15803d", "#b91c1c", "#0369a1"];
 const dayKey = new Function("todayKey", `${grab("dayKey")}; return dayKey;`)(todayKey);
 const computeReport = new Function("dayKey", "todayKey", `${grab("computeReport")}; return computeReport;`)(dayKey, todayKey);
-const eventsFromTaken = new Function(`${grab("eventsFromTaken")}; return eventsFromTaken;`)();
+const normalizeTakenAt = new Function(`${grab("normalizeTakenAt")}; return normalizeTakenAt;`)();
+const eventsFromTaken = new Function("normalizeTakenAt", `${grab("eventsFromTaken")}; return eventsFromTaken;`)(normalizeTakenAt);
+const takenAtFromEvents = new Function("normalizeTakenAt", `${grab("takenAtFromEvents")}; return takenAtFromEvents;`)(normalizeTakenAt);
 const takenFromEvents = new Function(`${grab("takenFromEvents")}; return takenFromEvents;`)();
 const normalizeStock = new Function(`${grab("normalizeStock")}; return normalizeStock;`)();
 const refillThreshold = new Function("normalizeStock", `${grab("refillThreshold")}; return refillThreshold;`)(normalizeStock);
@@ -188,6 +190,43 @@ assert.equal(expiryStatus({ expires: "2027-01-19" }, expNow).level, "ok");
 assert.equal(expiryStatus({}, expNow), null, "no expiry date = no warning");
 assert.equal(expiryMeds([{ expires: "2026-12-01" }, { expires: "2028-01-01" }, {}], expNow).length, 1);
 console.log("✓ expiry helpers (30-day warning, expiry-day usable, bad dates rejected)");
+
+// 2d. safety checks: taken-at time, early-dose guard, duplicate med, miss pattern
+const earlyDoseMinutes = new Function(`${grab("earlyDoseMinutes")}; return earlyDoseMinutes;`)();
+const normalizeMedName = new Function(`${grab("normalizeMedName")}; return normalizeMedName;`)();
+const findDuplicateMed = new Function("normalizeMedName", `${grab("findDuplicateMed")}; return findDuplicateMed;`)(normalizeMedName);
+const keyToDate = new Function(`${grab("keyToDate")}; return keyToDate;`)();
+const missPattern = new Function("groupOf", "keyToDate", `${grab("missPattern")}; return missPattern;`)(groupOf, keyToDate);
+assert.equal(normalizeTakenAt("08:03"), "08:03");
+assert.equal(normalizeTakenAt("24:00"), null);
+assert.equal(normalizeTakenAt("8:03"), null);
+assert.equal(normalizeTakenAt(null), null);
+const at8 = new Date(2026, 11, 22, 8, 0);
+assert.equal(earlyDoseMinutes("21:30", at8), 810, "bedtime dose ticked at 8am is very early");
+assert.equal(earlyDoseMinutes("09:30", at8), 0, "exactly 90 minutes early is allowed without asking");
+assert.equal(earlyDoseMinutes("09:31", at8), 91);
+assert.equal(earlyDoseMinutes("07:00", at8), 0, "overdue dose never triggers the early guard");
+assert.equal(normalizeMedName(" Amlodipine 5mg "), "amlodipine5mg");
+assert.equal(findDuplicateMed([{ id: "1", name: "Amlodipine" }], " amlodipine ").id, "1");
+assert.equal(findDuplicateMed([{ id: "1", name: "氨氯地平" }], "氨氯地平片"), null, "different name is not a duplicate");
+assert.equal(findDuplicateMed([{ id: "1", name: "Amlodipine" }], "Amlodipine", "1"), null, "editing itself is not a duplicate");
+const miss = (date, name, time) => ({ date, med: { name }, time });
+assert.equal(missPattern([miss("2026-12-20", "A", "08:00"), miss("2026-12-21", "A", "08:00")]), null, "2 misses is not a pattern");
+assert.deepEqual(
+  missPattern([miss("2026-12-18", "Eye drops", "21:30"), miss("2026-12-19", "Eye drops", "12:30"),
+    miss("2026-12-20", "Eye drops", "21:30"), miss("2026-12-21", "Amlodipine", "08:00")]),
+  { kind: "med", key: "Eye drops", count: 3, total: 4 });
+assert.deepEqual(
+  missPattern([miss("2026-12-18", "A", "21:30"), miss("2026-12-19", "B", "22:00"),
+    miss("2026-12-20", "C", "21:00"), miss("2026-12-21", "D", "08:00")]),
+  { kind: "group", key: "Bedtime", count: 3, total: 4 });
+assert.equal(missPattern([miss("2026-12-18", "A", "08:00"), miss("2026-12-19", "B", "12:30"),
+  miss("2026-12-20", "C", "18:00"), miss("2026-12-21", "D", "21:30")]), null, "scattered misses claim no pattern");
+const evAt = eventsFromTaken({ "2026-12-22|a1|08:00": true }, "", { "2026-12-22|a1|08:00": "08:03" });
+assert.equal(evAt[0].takenAt, "08:03", "taken-at travels in sync events");
+assert.deepEqual(takenAtFromEvents(evAt), { "2026-12-22|a1|08:00": "08:03" });
+assert.deepEqual(takenAtFromEvents([{ date: "2026-12-22", medId: "a1", time: "08:00", takenAt: "99:99" }]), {}, "garbage taken-at dropped");
+console.log("✓ safety checks (taken-at, early-dose guard, duplicate med, miss pattern)");
 
 const voicePhrase = new Function(`${grab("voicePhrase")}; return voicePhrase;`)();
 const matchVoiceCommand = new Function(`${grab("matchVoiceCommand")}; return matchVoiceCommand;`)();

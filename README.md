@@ -51,6 +51,16 @@ doses were taken. No account, no password, nothing to install.
 - **Weekly adherence report**: percentage, per-day and per-medicine bars,
   missed doses, pattern insight ("every miss was in the evening"), printable
   one page for family or doctor — plus the printable fridge chart.
+- **Double-dose safety checks**: every tick records the clock time it
+  happened ("taken at 8:03 ✓", also in the family view), so "did I
+  already take it?" has a time for an answer. Ticking a dose more than
+  90 minutes early asks once, in large type, before it counts — and
+  adding a medicine that is already on the list warns once, because a
+  duplicated entry is how a double dose happens. Both checks warn and
+  let the person decide; they never block and never give medical advice.
+  The weekly report also names the miss pattern when there is one
+  (same medicine, same time of day, or same weekday — at least 3 misses
+  and 60% in one cluster), instead of only reporting a percentage.
 - **Demo built in**: "Margaret" (王奶奶 in Chinese), five medicines and a week
   of history, so the whole product is explorable in ten seconds, plus a
   1-minute guided tour. Three text sizes, high contrast, keyboard and
@@ -71,7 +81,10 @@ colour pairs pass WCAG contrast ≥4.5:1 (body text 13.94:1, secondary
 large-text mode) before any setting, the keyboard focus outline is 4px,
 the next-dose tick button is at least 3.6rem tall, every button is at
 least 2.75rem (55px) tall, and the smallest tap target anywhere is
-2.2rem (44px). Expiry logic is unit-tested at the boundaries (30-day
+2.2rem (44px). Safety-check logic is unit-tested at the boundaries too (early-dose
+guard at exactly 90 minutes, duplicate-name normalisation incl. Chinese,
+miss-pattern thresholds, taken-at validation on client and server).
+Expiry logic is unit-tested at the boundaries (30-day
 warning window, expiry day itself still usable, impossible dates
 rejected) in both `npm test` and the backend state validator. The family-link QR
 matrix is pinned by a known-answer test after decoding six rendered codes
