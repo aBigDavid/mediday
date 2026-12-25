@@ -21,6 +21,7 @@ const state = {
   person: "王奶奶",
   meds: [{ id: "a1", name: "氨氯地平", dose: "1片 · 5mg", note: "饭后吃", color: "#1d4ed8", times: ["08:00", "21:30"], stock: 5, refillAt: 7 }],
   taken: { [`${todayKey()}|a1|08:00`]: true, "2020-01-01|a1|08:00": true },
+  skipped: { [`${todayKey()}|a1|21:30`]: "unwell", "2020-01-01|a1|21:30": "out" },
 };
 const code = encodeShare(state);
 assert(/^[A-Za-z0-9_-]+$/.test(code), "share code must be URL-safe");
@@ -31,6 +32,8 @@ assert.deepEqual(back.meds[0].times, ["08:00", "21:30"]);
 assert.equal(back.meds[0].stock, 5, "stock travels in the share link");
 assert.equal(back.meds[0].refillAt, 7);
 assert.equal(Object.keys(back.taken).length, 1, "only today's ticks travel in the link");
+assert.deepEqual(back.skipped, { [`${todayKey()}|a1|21:30`]: "unwell" },
+  "today's skip + reason travel in the snapshot link, older skips do not");
 assert.throws(() => decodeShare("!!!not-base64!!!"), undefined, "garbage link rejected");
 console.log("✓ share link round-trip (UTF-8, URL-safe, today-only ticks)");
 
@@ -44,14 +47,21 @@ console.log("✓ dose grouping");
 // 2b. v2 pure helpers: report math, sync events, photo/push helpers, demo seed
 const COLORS = ["#0f766e", "#b45309", "#1d4ed8", "#be185d", "#6d28d9", "#15803d", "#b91c1c", "#0369a1"];
 const dayKey = new Function("todayKey", `${grab("dayKey")}; return dayKey;`)(todayKey);
-const computeReport = new Function("dayKey", "todayKey", `${grab("computeReport")}; return computeReport;`)(dayKey, todayKey);
+const SKIP_REASONS = new Function(`${src.match(/const SKIP_REASONS = \[[^\]]*\];/)[0]}; return SKIP_REASONS;`)();
+const normalizeSkipReason = new Function("SKIP_REASONS", `${grab("normalizeSkipReason")}; return normalizeSkipReason;`)(SKIP_REASONS);
+const normalizeExpiry = new Function(`${grab("normalizeExpiry")}; return normalizeExpiry;`)();
+const isPaused = new Function("normalizeExpiry", `${grab("isPaused")}; return isPaused;`)(normalizeExpiry);
+const pausedMeds = new Function("isPaused", `${grab("pausedMeds")}; return pausedMeds;`)(isPaused);
+const sanitizeSkipped = new Function("normalizeSkipReason", `${grab("sanitizeSkipped")}; return sanitizeSkipped;`)(normalizeSkipReason);
+const computeReport = new Function("dayKey", "todayKey", "normalizeExpiry", "isPaused", "normalizeSkipReason",
+  `${grab("computeReport")}; return computeReport;`)(dayKey, todayKey, normalizeExpiry, isPaused, normalizeSkipReason);
 const normalizeTakenAt = new Function(`${grab("normalizeTakenAt")}; return normalizeTakenAt;`)();
-const eventsFromTaken = new Function("normalizeTakenAt", `${grab("eventsFromTaken")}; return eventsFromTaken;`)(normalizeTakenAt);
+const eventsFromTaken = new Function("normalizeTakenAt", "normalizeSkipReason", `${grab("eventsFromTaken")}; return eventsFromTaken;`)(normalizeTakenAt, normalizeSkipReason);
+const skippedFromEvents = new Function("normalizeSkipReason", `${grab("skippedFromEvents")}; return skippedFromEvents;`)(normalizeSkipReason);
 const takenAtFromEvents = new Function("normalizeTakenAt", `${grab("takenAtFromEvents")}; return takenAtFromEvents;`)(normalizeTakenAt);
 const takenFromEvents = new Function(`${grab("takenFromEvents")}; return takenFromEvents;`)();
 const normalizeStock = new Function(`${grab("normalizeStock")}; return normalizeStock;`)();
 const refillThreshold = new Function("normalizeStock", `${grab("refillThreshold")}; return refillThreshold;`)(normalizeStock);
-const normalizeExpiry = new Function(`${grab("normalizeExpiry")}; return normalizeExpiry;`)();
 const sanitizeMeds = new Function("COLORS", "normalizeStock", "refillThreshold", "normalizeExpiry",
   `${grab("sanitizeMeds")}; return sanitizeMeds;`)(COLORS, normalizeStock, refillThreshold, normalizeExpiry);
 const I18N = new Function(`${src.match(/const I18N = \{[\s\S]*?\n\};/)[0]}; return I18N;`)();
@@ -67,14 +77,21 @@ for (const hour of [10, 22]) {
   const now = new Date(); now.setHours(hour, 0, 0, 0);
   const demo = demoState(now);
   assert.equal(demo.meds.length, 5, "demo has 5 medicines");
-  const r = computeReport(demo.meds, demo.taken, now);
+  assert.equal(Object.values(demo.skipped).length, 1, "demo has one skipped dose with a reason");
+  assert.equal(Object.values(demo.skipped)[0], "unwell");
+  const r = computeReport(demo.meds, demo.taken, now, demo.skipped);
   assert(r.pct >= 90 && r.pct <= 93, `demo adherence ~92%, got ${r.pct}% at ${hour}:00`);
   assert.equal(r.missed.length, 4, "demo has 4 missed doses (two evenings)");
+  assert.equal(r.skipped, 1, "demo skip counted separately, not as missed");
+  assert.equal(r.skippedList[0].reason, "unwell");
+  const rNoSkip = computeReport(demo.meds, demo.taken, now);
+  assert.equal(rNoSkip.missed.length, 5, "without the skip record that dose would read as missed");
+  assert.equal(rNoSkip.due, r.due + 1, "skipped dose is excluded from the adherence denominator");
   assert(r.missed.every((x) => ["18:00", "21:30"].includes(x.time)), "demo misses are all evening/bedtime");
   assert.equal(r.days.length, 7);
   assert.equal(r.perMed.length, 5);
 }
-console.log("✓ demo seed + weekly report (~92%, two missed evenings)");
+console.log("✓ demo seed + weekly report (~92%, two missed evenings, one recorded skip)");
 
 const takenMap = { "2026-12-12|a1|08:00": true, "2026-12-12|a1|21:30": true, "2026-12-11|b2|12:30": false };
 const events = eventsFromTaken(takenMap);
@@ -140,7 +157,8 @@ const usedKeys = new Set([
 ]);
 usedKeys.delete("group"); // dynamic: t("group" + groupOf(time)) -> groupMorning/...
 for (const k of ["groupMorning", "groupMidday", "groupEvening", "groupBedtime",
-                 "tour1Title", "tour5Body", "textNormal", "textBigger", "textBiggest"])
+                 "tour1Title", "tour5Body", "textNormal", "textBigger", "textBiggest",
+                 "reasonDoctor", "reasonUnwell", "reasonOut", "reasonOther"])
   assert(k in I18N.en && k in I18N.zh, `missing dynamic key ${k}`);
 for (const k of usedKeys) {
   assert(k in I18N.en, `missing en string: ${k}`);
@@ -239,6 +257,9 @@ for (const yes of ["吃了", "我吃过了", "done", "I took it", "Taken!"]) ass
 for (const no of ["", "hello", "what time is it", "还没吃"]) assert(!matchVoiceCommand(no), no || "(empty)");
 assert.equal(pickVoiceDose([{ taken: true }, { taken: false, id: 2 }]).id, 2);
 assert.equal(pickVoiceDose([{ taken: true }]), null);
+assert.equal(pickVoiceDose([{ taken: false, skipped: "unwell" }, { taken: false, id: 3 }]).id, 3,
+  "voice check-off never ticks a skipped dose");
+assert.equal(pickVoiceDose([{ taken: false, skipped: "out" }]), null);
 // speak at due minute, repeat +5/+10 (3 total), then stop; late open within 1h still speaks once
 assert.equal(announcementDue(480, 479, 0, null), false, "not before due");
 assert.equal(announcementDue(480, 480, 0, null), true, "at due minute");
@@ -264,6 +285,73 @@ assert.equal(normalizeSettings({ missedAlerts: false }).missedAlerts, false);
 assert.equal(normalizeSettings({ locale: "zh" }).locale, "zh");
 console.log("✓ alert settings normalisation (defaults, clamps, quiet hours)");
 
+
+// 2e. Skip this dose + pause a medicine: reason codes, pause window
+// boundaries, report exclusion, miss-pattern immunity, sync round-trip.
+assert.deepEqual(SKIP_REASONS, ["doctor", "unwell", "out", "other"]);
+for (const r of SKIP_REASONS) assert.equal(normalizeSkipReason(r), r);
+for (const bad of ["forgot", "", null, undefined, 42, "DOCTOR"]) assert.equal(normalizeSkipReason(bad), null);
+assert.deepEqual(
+  sanitizeSkipped({ "2026-12-25|a|08:00": "doctor", "2026-12-25|b|08:00": "nope", junk: "out" }),
+  { "2026-12-25|a|08:00": "doctor" }, "only dated keys with known reasons survive");
+const pauseMed = { pausedFrom: "2026-12-24", pausedUntil: "2026-12-27" };
+assert.equal(isPaused(pauseMed, "2026-12-23"), false, "day before pause: normal");
+assert.equal(isPaused(pauseMed, "2026-12-24"), true, "pause start day: paused");
+assert.equal(isPaused(pauseMed, "2026-12-27"), true, "pausedUntil day itself: still paused");
+assert.equal(isPaused(pauseMed, "2026-12-28"), false, "day after: resumed automatically, stale fields ignored");
+assert.equal(isPaused({ pausedUntil: "2026-12-27" }, "2026-12-25"), true, "until-only still pauses today");
+assert.equal(isPaused({ pausedFrom: "2026-12-24", pausedUntil: "garbage" }, "2026-12-25"), false);
+assert.equal(isPaused({}, "2026-12-25"), false);
+assert.equal(pausedMeds([{ id: "a", ...pauseMed }, { id: "b" }], "2026-12-25").length, 1);
+assert.equal(sanitizeMeds([{ id: "p1", name: "P", times: ["08:00"], pausedFrom: "2026-12-24", pausedUntil: "2026-12-27" }])[0].pausedUntil, "2026-12-27");
+assert.equal(sanitizeMeds([{ id: "p2", name: "P", times: ["08:00"], pausedUntil: "next week" }])[0].pausedUntil, undefined,
+  "garbage pause date dropped in sanitize");
+// sync: skip travels as taken:false + skipped + reason; taken wins ties
+const skipEvents = eventsFromTaken(
+  { "2026-12-25|a|08:00": true, "2026-12-25|b|08:00": true }, "", {},
+  { "2026-12-25|b|08:00": "out", "2026-12-25|c|21:30": "doctor", "2026-12-25|d|21:30": "bogus" });
+assert.deepEqual(skipEvents, [
+  { date: "2026-12-25", medId: "a", time: "08:00", taken: true },
+  { date: "2026-12-25", medId: "b", time: "08:00", taken: true },
+  { date: "2026-12-25", medId: "c", time: "21:30", taken: false, skipped: true, skipReason: "doctor" },
+], "bogus reason never syncs; taken wins over skip");
+assert.deepEqual(skippedFromEvents(skipEvents), { "2026-12-25|c|21:30": "doctor" });
+assert.deepEqual(takenFromEvents(skipEvents), { "2026-12-25|a|08:00": true, "2026-12-25|b|08:00": true },
+  "skipped event is never read back as taken");
+assert.deepEqual(skippedFromEvents([{ date: "2026-12-25", medId: "c", time: "21:30", taken: true, skipped: true, skipReason: "out" }]), {},
+  "taken+skipped event reads as taken only");
+// report: 3 evening skips + 1 miss + 2 taken over the past 6 days
+const repNow = new Date(2026, 11, 25, 12, 0);
+const nightMed = [{ id: "n", name: "Night", times: ["21:30"] }];
+const repTaken = { "2026-12-19|n|21:30": true, "2026-12-20|n|21:30": true };
+const repSkipped = {
+  "2026-12-21|n|21:30": "unwell", "2026-12-22|n|21:30": "unwell", "2026-12-23|n|21:30": "doctor",
+};
+const rep = computeReport(nightMed, repTaken, repNow, repSkipped);
+assert.equal(rep.due, 3, "skips excluded from denominator (2 taken + 1 missed)");
+assert.equal(rep.taken, 2);
+assert.equal(rep.skipped, 3, "skips counted separately");
+assert.equal(rep.missed.length, 1, "only the real miss is missed");
+assert.equal(rep.missed[0].date, "2026-12-24");
+assert.equal(rep.pct, 67);
+assert.equal(rep.perMed[0].skipped, 3);
+assert.equal(missPattern(rep.missed), null, "3 same-time skips must not become a miss pattern");
+// report: pause window days excluded entirely, before/after count normally
+const pausedRep = computeReport(
+  [{ id: "a", name: "A", times: ["08:00"], pausedFrom: "2026-12-23", pausedUntil: "2026-12-25" }],
+  { "2026-12-19|a|08:00": true, "2026-12-20|a|08:00": true, "2026-12-21|a|08:00": true, "2026-12-22|a|08:00": true },
+  repNow, {});
+assert.equal(pausedRep.due, 4, "paused days 23-25 excluded from report");
+assert.equal(pausedRep.pct, 100);
+assert.equal(pausedRep.missed.length, 0, "paused days are never missed");
+const resumedRep = computeReport(
+  [{ id: "a", name: "A", times: ["08:00"], pausedFrom: "2026-12-20", pausedUntil: "2026-12-21" }],
+  { "2026-12-19|a|08:00": true, "2026-12-22|a|08:00": true, "2026-12-23|a|08:00": true,
+    "2026-12-24|a|08:00": true, "2026-12-25|a|08:00": true },
+  repNow, {});
+assert.equal(resumedRep.due, 5, "after resume the med counts again (7 days - 2 paused)");
+assert.equal(resumedRep.pct, 100);
+console.log("✓ skip/pause (reasons, window boundaries, report exclusion, sync round-trip)");
 
 // 2c. Family-link QR code: known-answer matrix (verified 2026-12-16 by
 // decoding the rendered matrix with zxing-cpp: family URL, plain URL,
@@ -342,7 +430,8 @@ try {
     "family-sync", "reminders", "report-body", "photo-input", "manifest.webmanifest", "data-tour",
     "family-alerts", "alert-settings", "voice-banner", "stock-banner", "tour-overlay",
     "btn-guided-tour", "f-stock", "btn-voice-check", "data-i18n",
-    "sync-qr", "share-qr", "print-qr", "f-expires", "offline-banner"])
+    "sync-qr", "share-qr", "print-qr", "f-expires", "offline-banner",
+    "skip-dialog", "paused-banner", "f-pause-until", "pause-fieldset"])
     assert(html.includes(needle), `index.html missing ${needle}`);
   console.log("✓ build + HTTP smoke test (shell, PWA assets, sample label)");
 } finally {

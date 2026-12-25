@@ -109,3 +109,49 @@ AWS CLI 2.43.7; sign-in via `aws login --remote` approved by account owner.
   deploying this round both need the account owner to re-run `aws login`,
   then `aws amplifygen3 deploy --env production --region us-east-2` and
   live verification (health db:true, new safety strings in served app.js).
+
+## 2026-12-25 optimisation round (local only; production deploy pending 2027-01-01)
+
+- Competitor scan of Builder Center (latest 60 cards, covering roughly
+  2026-12-21 to 12-25, card-text based, relative dates approximate):
+  still no second elderly medication entry. Relevant new neighbours:
+  Doorway Rehearsal / Access Rehearsal (failure rehearsal, clear
+  go/no-go), Bol (big-button communication board, family co-configure),
+  EchoPay (family help is not takeover), Plainly (plain words,
+  on-device), School Notice Changes (only report what changed),
+  ColdChain Zero (alert + closed loop). Plainlab updated ~12-23,
+  Countable ~12-24. Detail in competitors.md.
+- Borrowed and built locally: "skip this dose with a reason" + "pause a
+  medicine for a few days" as one autonomy feature (Bol's big buttons,
+  EchoPay's autonomy boundary, rehearsal-style go/no-go clarity).
+  Skip: large secondary button on today's dose card, four big-button
+  reasons (doctor/unwell/out/other); skipped state with reason on the
+  card, family live view and snapshot link; undo; no stock decrement;
+  voice/push/family alerts stop for that dose; weekly report counts
+  skips separately (excluded from missed list, adherence denominator
+  and miss pattern). Pause: `pausedFrom`/`pausedUntil` window set from
+  the med edit dialog (default +3 days); excluded from today's doses,
+  next-dose, voice, push and missed alerts; "Paused until <date> —
+  resumes automatically" banner/cabinet/chart line with one-tap
+  resume; auto-expires after `pausedUntil` (stale fields ignored);
+  paused-window days excluded from the weekly report. Sync: skipped
+  travels as a `taken:false, skipped:true, skipReason` event through
+  state sync, snapshot link and the checkoff endpoint; server
+  `validateState` accepts only known reason codes and real
+  YYYY-MM-DD pause dates (from <= until); old clients/events without
+  the new fields still work. Demo history now includes one skipped
+  dose (Vitamin D, feeling unwell). Copy never gives medical advice:
+  "If you're unsure, ask your doctor or pharmacist."
+- `npm test` green (incl. new skip/pause section: reason validation,
+  pause boundaries day-before/from/until/day-after, report exclusion,
+  miss-pattern immunity, sync round-trip; i18n 311 keys en+zh) and
+  `npm run test:backend` **39/39** (33 previous + 6 skip/pause
+  scenarios: no family alert/escalation, no morning catch-up, patient
+  push planner exclusions, state validation). Local HTTP smoke in
+  `npm test` served the new build.
+- **Production deploy pending 2027-01-01**: the production database
+  free quota for this month is exhausted and the backend is paused
+  (health `db:false`, live site still serves the previous build).
+  Owner decision: wait for the 2027-01-01 automatic quota reset, no
+  paid upgrade. This round (and the 2026-12-22 round) deploy after
+  the reset; the Builder Center post is not touched until then.

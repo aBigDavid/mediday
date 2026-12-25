@@ -61,6 +61,23 @@ doses were taken. No account, no password, nothing to install.
   The weekly report also names the miss pattern when there is one
   (same medicine, same time of day, or same weekday — at least 3 misses
   and 60% in one cluster), instead of only reporting a percentage.
+- **Skip a dose, pause a medicine — autonomy, recorded honestly**: every
+  dose card has a large "Skip this one" button with big-button reasons
+  (doctor told me to skip / feeling unwell / out of pills / other). A
+  skipped dose shows as skipped with its reason — on the card, in the
+  family live view and the snapshot link — never as missed: voice and
+  push reminders stop for it, family missed-dose alerts never fire for
+  it, stock is untouched, undo is one tap, and the weekly report counts
+  skips separately, excluded from the adherence denominator and from
+  the miss pattern. A medicine can also be **paused for a few days**
+  (pick the last paused day, default +3): it leaves today's list, the
+  next-dose banner, voice, push and family alerts, shows a clear
+  "Paused until <date> — resumes automatically" line in the cabinet,
+  the family view and the fridge chart with one-tap resume, and comes
+  back by itself the day after. Paused days are excluded from the
+  weekly report. Both flows say "if you're unsure, ask your doctor or
+  pharmacist" — MediDay records the person's decision, it never
+  advises skipping or pausing. The demo includes one recorded skip.
 - **Demo built in**: "Margaret" (王奶奶 in Chinese), five medicines and a week
   of history, so the whole product is explorable in ten seconds, plus a
   1-minute guided tour. Three text sizes, high contrast, keyboard and
@@ -73,8 +90,9 @@ layouts, rotation): after fixing the three parser bugs the test exposed,
 **20/20 parsed perfectly** (name, dose, times), median recognition latency
 **1.45s**. Family sync: a check-off is visible in the family view in about a
 second (median round-trip **0.96s**, 10 rounds). Missed-dose/refill alert
-logic: **33/33 automated scenarios pass** (`npm run test:backend` — grace,
-escalation, quiet hours, dedupe, refill crossings, zh/en messages).
+logic: **39/39 automated scenarios pass** (`npm run test:backend` — grace,
+escalation, quiet hours, dedupe, refill crossings, skip/pause never
+alerting or reminding, zh/en messages).
 Accessibility is measured from the stylesheet in `npm test`: all six text
 colour pairs pass WCAG contrast ≥4.5:1 (body text 13.94:1, secondary
 6.61:1, white on the teal button 5.47:1), base type is 20px (24px in
@@ -86,7 +104,12 @@ guard at exactly 90 minutes, duplicate-name normalisation incl. Chinese,
 miss-pattern thresholds, taken-at validation on client and server).
 Expiry logic is unit-tested at the boundaries (30-day
 warning window, expiry day itself still usable, impossible dates
-rejected) in both `npm test` and the backend state validator. The family-link QR
+rejected) in both `npm test` and the backend state validator.
+Skip/pause logic is unit-tested the same way: reason-code validation on
+client and server, pause-window boundaries (day before / first day /
+last day / auto-resume day), report exclusion of skips and paused days,
+miss-pattern immunity to skips, and sync round-trips (a skipped event
+is never read back as taken). The family-link QR
 matrix is pinned by a known-answer test after decoding six rendered codes
 (family URL, plain URL, Chinese text, 150- and 213-byte payloads) back to
 their exact text with zxing-cpp. Method and honest limitations in
@@ -119,7 +142,7 @@ AWS (`aws agent-toolkit add-skill --skill-name aws-amplify`); proof in
 ```bash
 npm start              # static site at http://localhost:8788
 npm test               # share-link, i18n parity, stock, voice, settings, HTTP smoke
-npm run test:backend   # 33 missed-dose/refill alert scenarios (pure logic)
+npm run test:backend   # 39 missed-dose/refill/skip/pause alert scenarios (pure logic)
 ```
 
 ## Deploy

@@ -10,6 +10,11 @@
 //   med.stock    pills remaining; null/undefined = untracked
 //   med.refillAt low-stock threshold; default 7 when absent
 //   med.addedAt  optional ISO timestamp; dose instances before it never alert
+//   med.pausedFrom / med.pausedUntil  optional YYYY-MM-DD pause window
+//                (inclusive); doses inside it never alert or remind, and
+//                the medicine resumes by itself after pausedUntil
+//   event.skipped + event.skipReason  a dose skipped on purpose (reason
+//                one of SKIP_REASONS); never a missed dose, never alerts
 //   state.settings  alert settings object (see normalizeAlertSettings)
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -36,6 +41,36 @@ export function minutesOf(time) {
   const min = Number(m[2]);
   if (h > 23 || min > 59) return null;
   return h * 60 + min;
+}
+
+// ---------- skip a dose / pause a medicine ----------
+
+export const SKIP_REASONS = Object.freeze(["doctor", "unwell", "out", "other"]);
+
+export function normalizeSkipReason(v) {
+  return SKIP_REASONS.includes(v) ? v : null;
+}
+
+// Real YYYY-MM-DD calendar date, or null (rejects 2027-02-30 etc.).
+export function normalizeDateKey(v) {
+  if (typeof v !== "string") return null;
+  const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]
+    ? v.trim()
+    : null;
+}
+
+// Is the medicine paused on dateKey ("YYYY-MM-DD")? The window is
+// pausedFrom..pausedUntil inclusive; after pausedUntil the fields are
+// stale and ignored. A missing pausedFrom means "paused since before
+// records" — still paused today, which is what alerts care about.
+export function isPaused(med, dateKey) {
+  const until = normalizeDateKey(med?.pausedUntil);
+  if (!until || typeof dateKey !== "string" || dateKey > until) return false;
+  const from = normalizeDateKey(med?.pausedFrom);
+  return !from || dateKey >= from;
 }
 
 const clampInt = (v, lo, hi, fallback) => {
@@ -162,9 +197,10 @@ export function planMissedAlerts({
   if (!settings.missedAlerts) return [];
   if (isQuietMinutes(nowMinutes, settings)) return [];
 
+  // Taken OR skipped on purpose: both are resolved, neither alerts.
   const taken = new Set(
     (Array.isArray(events) ? events : [])
-      .filter((e) => e?.taken)
+      .filter((e) => e?.taken || e?.skipped === true)
       .map((e) => `${e.date}|${e.medId}|${e.time}`),
   );
 
@@ -186,6 +222,7 @@ export function planMissedAlerts({
         if (overdue < settings.graceMinutes) continue;
         if (overdue > MAX_OVERDUE_MINUTES) continue; // stale; report covers it
         if (taken.has(`${date}|${med.id}|${time}`)) continue;
+        if (isPaused(med, date)) continue; // paused that day: no alert
         if (
           notBefore &&
           (date < notBefore.date ||
@@ -236,6 +273,36 @@ export function planMissedAlerts({
   // Oldest dose first, so a bundled message reads chronologically.
   out.sort((a, b) => b.overdueMinutes - a.overdueMinutes);
   return out;
+}
+
+// ---------- patient dose-time reminders ----------
+
+// Plan dose-time push reminders for the patient subscriber.
+//   date        subscriber-local date "YYYY-MM-DD"
+//   nowMinutes  subscriber-local wall-clock minutes
+//   lastSent    dedupe map; a dose key already present never re-sends
+// A dose is due within 2 minutes after its time (the scheduler runs
+// every minute). Taken, skipped and paused doses never remind.
+export function planDoseReminders({ meds, events, date, nowMinutes, lastSent }) {
+  const resolved = new Set(
+    (Array.isArray(events) ? events : [])
+      .filter((e) => e?.taken || e?.skipped === true)
+      .map((e) => `${e.date}|${e.medId}|${e.time}`),
+  );
+  const due = [];
+  for (const med of Array.isArray(meds) ? meds : []) {
+    if (!med || typeof med.id !== "string" || !med.id) continue;
+    if (isPaused(med, date)) continue;
+    for (const time of Array.isArray(med.times) ? med.times : []) {
+      const dueMin = minutesOf(time);
+      if (dueMin === null) continue;
+      if (nowMinutes - dueMin < 0 || nowMinutes - dueMin > 2) continue;
+      const key = `${date}|${med.id}|${time}`;
+      if (resolved.has(key) || (lastSent && lastSent[key])) continue;
+      due.push({ med, time, key });
+    }
+  }
+  return due;
 }
 
 // ---------- dedupe-key housekeeping ----------
@@ -338,20 +405,35 @@ export function validateState(meds, events) {
         return "med.refillAt must be null or a number between 0 and 1000";
     }
     // expiry contract: absent/null, or a real YYYY-MM-DD date.
-    if (m.expires !== undefined && m.expires !== null) {
-      const mm = typeof m.expires === "string" && m.expires.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      const d = mm && new Date(Date.UTC(+mm[1], +mm[2] - 1, +mm[3]));
-      if (!mm || d.getUTCFullYear() !== +mm[1] || d.getUTCMonth() !== +mm[2] - 1 || d.getUTCDate() !== +mm[3])
-        return "med.expires must be null or a YYYY-MM-DD date";
+    if (m.expires !== undefined && m.expires !== null && !normalizeDateKey(m.expires))
+      return "med.expires must be null or a YYYY-MM-DD date";
+    // pause contract: absent/null, or real YYYY-MM-DD dates forming a
+    // window (from <= until when both are present).
+    for (const field of ["pausedFrom", "pausedUntil"]) {
+      if (m[field] !== undefined && m[field] !== null && !normalizeDateKey(m[field]))
+        return `med.${field} must be null or a YYYY-MM-DD date`;
     }
+    if (normalizeDateKey(m.pausedFrom) && normalizeDateKey(m.pausedUntil) &&
+        m.pausedFrom > m.pausedUntil)
+      return "med.pausedFrom must not be after med.pausedUntil";
   }
-  // taken-at contract: absent/null, or a real HH:MM clock time.
   for (const e of events) {
-    if (e && e.takenAt !== undefined && e.takenAt !== null) {
+    if (!e || typeof e !== "object") continue;
+    // taken-at contract: absent/null, or a real HH:MM clock time.
+    if (e.takenAt !== undefined && e.takenAt !== null) {
       const mm = typeof e.takenAt === "string" && e.takenAt.match(/^(\d{2}):(\d{2})$/);
       if (!mm || +mm[1] > 23 || +mm[2] > 59)
         return "event.takenAt must be null or an HH:MM time";
     }
+    // skip contract: skipped is a boolean when present; a skipped dose
+    // must carry one of the known reason codes, and a reason code is
+    // only ever one of those (free text never travels).
+    if (e.skipped !== undefined && typeof e.skipped !== "boolean")
+      return "event.skipped must be a boolean";
+    if (e.skipReason !== undefined && e.skipReason !== null && !normalizeSkipReason(e.skipReason))
+      return "event.skipReason must be a known reason code";
+    if (e.skipped === true && !normalizeSkipReason(e.skipReason))
+      return "a skipped event needs a known skipReason";
   }
   return null;
 }

@@ -81,6 +81,17 @@ main{max-width:62rem;margin:0 auto;padding:1rem 1.2rem 3rem}
 .check-btn:hover{background:var(--teal-soft)}
 .dose.taken .check-btn{background:var(--teal);color:#fff}
 .check-btn:disabled{opacity:.55;cursor:default}
+.dose-actions{display:flex;flex-direction:column;gap:.5rem;align-items:stretch}
+.skip-btn{min-height:2.75rem;padding:.45rem 1.1rem;border-radius:999px;border:2px solid var(--line);
+  background:#fff;color:var(--muted);font-weight:800}
+.skip-btn:hover{border-color:var(--amber);color:var(--amber)}
+.dose.skipped{border-style:dashed;opacity:.85}
+.dose.skipped .check-btn{background:var(--amber-soft);border-color:var(--amber);color:var(--ink)}
+.banner-paused{background:var(--teal-soft);border-color:var(--teal-dark)}
+.banner-paused .panel-actions{margin-top:0}
+.skip-reasons{display:grid;gap:.7rem}
+.skip-reason-btn{min-height:3.6rem;font-size:1.15rem;text-align:left;padding:.8rem 1.2rem}
+.pause-status{font-weight:800;color:var(--teal-dark)}
 .empty{background:var(--surface);border:2px dashed var(--line);border-radius:var(--radius);padding:1.4rem;text-align:center;color:var(--muted)}
 
 #print-area{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:1.2rem;box-shadow:var(--shadow)}
@@ -136,7 +147,7 @@ dialog legend{font-weight:800;padding:0 .4rem}
 .btn-toast{background:var(--amber);color:#fff;border:none}
 
 @media (max-width:640px){
-  .dose{flex-wrap:wrap}.check-btn{width:100%}
+  .dose{flex-wrap:wrap}.check-btn{width:100%}.dose-actions{width:100%}
   .hero h1{font-size:1.9rem}.brand-tag{display:none}
   table.week{font-size:.8rem}table.week td.tick{width:2.2rem}
 }
@@ -314,6 +325,8 @@ dialog h3{margin:.4rem 0 .5rem;font-size:1.15rem}
 .quiet-range label{display:flex;gap:.6rem;align-items:center;font-weight:800}
 
 .stock-fields{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+dialog input[type="date"]{display:block;width:100%;margin-top:.3rem;padding:.7rem .9rem;font:inherit;
+  border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 dialog input[type="number"]{display:block;width:100%;margin-top:.3rem;padding:.7rem .9rem;font:inherit;
   border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 @media (max-width:640px){.stock-fields{grid-template-columns:1fr}}

@@ -6,9 +6,13 @@ import assert from "node:assert";
 import {
   DEFAULT_SETTINGS,
   isLowStock,
+  isPaused,
   isQuietMinutes,
   missedMessage,
   normalizeAlertSettings,
+  normalizeDateKey,
+  normalizeSkipReason,
+  planDoseReminders,
   planMissedAlerts,
   planRefillAlerts,
   pruneDedupeKeys,
@@ -279,4 +283,66 @@ scenario("bundled multi-dose message lists every dose", () => {
   assert.match(msg.body, /08:00 降压药/);
 });
 
-console.log(`\nAll ${passed} MediDay backend scenarios passed (missed-dose, escalation, quiet hours, dedupe, refill crossing, settings, messages).`);
+// ---------- skip this dose / pause a medicine ----------
+scenario("skipped dose never alerts family, not even as escalation", () => {
+  const events = [{ medId: "m1", date: "2026-12-13", time: "08:00", taken: false, skipped: true, skipReason: "unwell" }];
+  assert.equal(plan({ events, nowMinutes: 9 * 60 }).length, 0);
+  assert.equal(plan({ events, nowMinutes: 15 * 60 }).length, 0, "no escalation for a recorded skip");
+});
+scenario("paused medicine never alerts; day after resume it alerts again", () => {
+  const paused = [med({ pausedFrom: "2026-12-12", pausedUntil: "2026-12-13" })];
+  assert.equal(plan({ meds: paused, nowMinutes: 12 * 60 }).length, 0, "paused today: silent");
+  const resumed = [med({ pausedFrom: "2026-12-10", pausedUntil: "2026-12-12" })];
+  assert.equal(plan({ meds: resumed }).length, 1, "pause ended yesterday: normal alerting");
+  const notYet = [med({ pausedFrom: "2026-12-14", pausedUntil: "2026-12-16" })];
+  assert.equal(plan({ meds: notYet }).length, 1, "future pause does not silence today");
+});
+scenario("dose paused yesterday does not catch up as a morning escalation", () => {
+  const meds = [med({ times: ["21:30"], pausedFrom: "2026-12-11", pausedUntil: "2026-12-12" })];
+  assert.equal(plan({ meds, nowMinutes: 7 * 60 }).length, 0);
+  assert.equal(plan({ meds: [med({ times: ["21:30"] })], nowMinutes: 7 * 60 }).length, 1, "control: unpaused catches up");
+});
+scenario("isPaused boundaries + date/reason normalisation", () => {
+  const m = med({ pausedFrom: "2026-12-24", pausedUntil: "2026-12-27" });
+  assert.equal(isPaused(m, "2026-12-23"), false);
+  assert.equal(isPaused(m, "2026-12-24"), true);
+  assert.equal(isPaused(m, "2026-12-27"), true, "until day included");
+  assert.equal(isPaused(m, "2026-12-28"), false, "auto-resume, stale fields ignored");
+  assert.equal(isPaused(med({ pausedUntil: "2026-12-27" }), "2026-12-25"), true);
+  assert.equal(isPaused(med({ pausedUntil: "2027-02-30" }), "2026-12-25"), false, "impossible date never pauses");
+  assert.equal(normalizeDateKey("2026-12-25"), "2026-12-25");
+  assert.equal(normalizeDateKey("25/12/2026"), null);
+  assert.equal(normalizeSkipReason("doctor"), "doctor");
+  assert.equal(normalizeSkipReason("forgot"), null);
+  assert.equal(normalizeSkipReason(null), null);
+});
+scenario("patient push reminder: due window, taken/skipped/paused/dedupe excluded", () => {
+  const base = { meds: [med()], events: [], date: "2026-12-13", nowMinutes: 8 * 60, lastSent: {} };
+  assert.equal(planDoseReminders(base).length, 1, "at dose minute");
+  assert.equal(planDoseReminders({ ...base, nowMinutes: 8 * 60 + 2 }).length, 1, "+2 min still due");
+  assert.equal(planDoseReminders({ ...base, nowMinutes: 8 * 60 + 3 }).length, 0, "+3 min too late");
+  assert.equal(planDoseReminders({ ...base, nowMinutes: 7 * 60 + 59 }).length, 0, "not before");
+  const ev = (over) => [{ medId: "m1", date: "2026-12-13", time: "08:00", ...over }];
+  assert.equal(planDoseReminders({ ...base, events: ev({ taken: true }) }).length, 0, "taken");
+  assert.equal(planDoseReminders({ ...base, events: ev({ taken: false, skipped: true, skipReason: "out" }) }).length, 0, "skipped");
+  assert.equal(planDoseReminders({ ...base, meds: [med({ pausedFrom: "2026-12-13", pausedUntil: "2026-12-15" })] }).length, 0, "paused");
+  assert.equal(planDoseReminders({ ...base, lastSent: { "2026-12-13|m1|08:00": "t" } }).length, 0, "deduped");
+  assert.equal(planDoseReminders({ ...base, meds: [med({ pausedFrom: "2026-12-10", pausedUntil: "2026-12-12" })] }).length, 1, "resumed yesterday: reminds");
+});
+scenario("validateState: pause window + skip reason contract, old clients still pass", () => {
+  assert.equal(validateState([med({ pausedFrom: "2026-12-24", pausedUntil: "2026-12-27" })], []), null);
+  assert.equal(validateState([med({ pausedFrom: null, pausedUntil: null })], []), null);
+  assert.match(validateState([med({ pausedUntil: "next week" })], []), /pausedUntil/);
+  assert.match(validateState([med({ pausedFrom: "2027-02-30" })], []), /pausedFrom/);
+  assert.match(validateState([med({ pausedFrom: "2026-12-27", pausedUntil: "2026-12-24" })], []), /pausedFrom/);
+  const ev = (over) => [{ date: "2026-12-25", medId: "m1", time: "08:00", ...over }];
+  assert.equal(validateState([], ev({ taken: false, skipped: true, skipReason: "unwell" })), null);
+  assert.equal(validateState([], ev({ taken: true })), null, "old event without skip fields");
+  assert.equal(validateState([], ev({ taken: false })), null, "plain untaken event");
+  assert.match(validateState([], ev({ taken: false, skipped: true })), /skipReason/, "skip needs a reason");
+  assert.match(validateState([], ev({ taken: false, skipped: true, skipReason: "forgot" })), /skipReason/);
+  assert.match(validateState([], ev({ skipReason: "whatever" })), /skipReason/, "free-text reason rejected");
+  assert.match(validateState([], ev({ skipped: "yes", skipReason: "out" })), /skipped/);
+});
+
+console.log(`\nAll ${passed} MediDay backend scenarios passed (missed-dose, escalation, quiet hours, dedupe, refill crossing, skip/pause, settings, messages).`);

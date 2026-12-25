@@ -73,9 +73,10 @@ wait until morning. MediDay also counts pills: ticking a dose decrements
 the stock, the card warns "3 left · about 3 days left" in large type, and
 when stock crosses the refill threshold the family gets a single "time to
 refill" push — re-armed only after a restock, so it never repeats daily.
-The alert logic is covered by 33 automated scenarios (grace timing,
+The alert logic is covered by 39 automated scenarios (grace timing,
 escalation, quiet-hours wrap-around, deduplication, refill crossings,
-Chinese and English message text), all passing.
+skipped and paused doses never alerting, Chinese and English message
+text), all passing.
 
 ## Adding a medicine by photographing the label
 
@@ -167,6 +168,26 @@ report learned the same lesson: when misses cluster — the same
 medicine, the same time of day, the same weekday — it names the pattern
 instead of only reporting a percentage, because a pattern is something
 a family can actually fix.
+
+The newest addition is about autonomy. Real life does not always follow
+the chart: a doctor says stop for a few days, a stomach is upset, the
+bottle is empty. In most apps that dose just becomes a "miss", the
+reminders keep nagging, and the family gets a worrying alert about a
+decision that was made on purpose. MediDay now lets the person say so:
+a large "Skip this one" button on every dose card, with big-button
+reasons — doctor told me to skip, feeling unwell, out of pills, other.
+The dose then shows as skipped with its reason, to the person and to
+family; reminders and missed-dose alerts stop for it, the pill count
+is untouched, undo is one tap, and the weekly report counts skips
+separately instead of punishing the percentage or inventing a miss
+pattern out of deliberate choices. A whole medicine can be paused for
+a few days the same way — it leaves today's list and every reminder
+channel, shows "Paused until Sunday — resumes automatically" with a
+one-tap resume, and comes back by itself. Family help should never
+become takeover: the person decides, MediDay records it clearly, and
+the wording always points back to the doctor or pharmacist when
+there is any doubt. The demo shows it too — Margaret's week includes
+one dose skipped on purpose, recorded with its reason.
 
 ## What it costs to run
 

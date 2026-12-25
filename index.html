@@ -84,6 +84,11 @@
   <p id="stock-banner-text"></p>
 </div>
 
+<div id="paused-banner" class="banner banner-paused no-print" role="status" hidden>
+  <p id="paused-banner-text"></p>
+  <div id="paused-banner-actions" class="panel-actions"></div>
+</div>
+
 <div id="offline-banner" class="banner no-print" role="status" hidden>
   <p data-i18n="offlineText">📴 You are offline. MediDay still works — today's list and ticking off are saved on this device and will sync when the connection returns.</p>
 </div>
@@ -365,6 +370,19 @@
       </label>
       <p class="privacy-line" id="expiry-hint" data-i18n="expiryHint">MediDay warns you 30 days before a medicine expires, and again once it has — ask a pharmacist before taking expired medicine.</p>
     </fieldset>
+    <fieldset id="pause-fieldset" hidden>
+      <legend data-i18n="pauseLegend">Pause for a few days</legend>
+      <p class="privacy-line" data-i18n="pauseLead">A paused medicine leaves today's list and its reminders stop until the date you pick — then it comes back on its own. If you're unsure, ask your doctor or pharmacist.</p>
+      <p class="pause-status" id="pause-status" role="status" hidden></p>
+      <label><span data-i18n="pauseUntilLabel">Pause until (that day included)</span>
+        <input id="f-pause-until" type="date">
+      </label>
+      <p class="form-error" id="pause-error" role="alert" hidden></p>
+      <div class="panel-actions">
+        <button id="btn-pause-med" class="btn btn-ghost" type="button" data-i18n="pauseBtn">Pause until this date</button>
+        <button id="btn-resume-med" class="btn btn-primary" type="button" hidden data-i18n="resumeBtn">Resume now</button>
+      </div>
+    </fieldset>
     <fieldset>
       <legend data-i18n="colourLegend">Colour</legend>
       <div class="swatches" id="swatches"></div>
@@ -377,6 +395,21 @@
       <button id="btn-save" class="btn btn-primary" type="submit" data-i18n="saveMed">Save medicine</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="skip-dialog" aria-labelledby="skip-dialog-title">
+  <h2 id="skip-dialog-title" data-i18n="skipDialogTitle">Skip this dose?</h2>
+  <p class="panel-lead" id="skip-dialog-lead"></p>
+  <div class="skip-reasons">
+    <button class="btn btn-ghost skip-reason-btn" type="button" data-skip-reason="doctor" data-i18n="reasonDoctor">Doctor told me to skip</button>
+    <button class="btn btn-ghost skip-reason-btn" type="button" data-skip-reason="unwell" data-i18n="reasonUnwell">Feeling unwell</button>
+    <button class="btn btn-ghost skip-reason-btn" type="button" data-skip-reason="out" data-i18n="reasonOut">Out of pills</button>
+    <button class="btn btn-ghost skip-reason-btn" type="button" data-skip-reason="other" data-i18n="reasonOther">Other</button>
+  </div>
+  <div class="dialog-actions">
+    <span class="spacer"></span>
+    <button id="btn-skip-cancel" class="btn btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+  </div>
 </dialog>
 
 <dialog id="share-dialog" aria-labelledby="share-dialog-title">

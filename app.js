@@ -96,7 +96,7 @@ const I18N = {
     liveConnLost: "· connection lost — showing the last update ({ago}), retrying…",
     liveConnFail: "· couldn't connect — check the link and try again.",
     liveUpdated: "· updated {ago}", liveConnecting: "· connecting…",
-    liveSummary: "Today: {taken} taken ✓{overdue}{toCome}",
+    liveSummary: "Today: {taken} taken ✓{skipped}{overdue}{toCome}",
     liveOverdue: " · {n} overdue", liveToCome: " · {n} still to come",
     justNow: "just now", secondsAgo: "{n} seconds ago",
     minuteAgo: "{n} minute ago", minutesAgo: "{n} minutes ago",
@@ -141,6 +141,32 @@ const I18N = {
     earlyBtn: "Tap again if sure",
     earlyWarn: "⚠ {name} is not due until {time}. Check you have not already taken it — if you really took it early, tap again.",
     duplicateWarn: "⚠ You already have {name} on the list. Adding it twice can cause a double dose. If this is a different medicine, tap Save again.",
+    skipThisDose: "Skip this one", skipDialogTitle: "Skip this dose?",
+    skipDialogLead: "{name} · {time}. Pick a reason — family will see it was skipped on purpose, not missed. If you're unsure, ask your doctor or pharmacist.",
+    reasonDoctor: "Doctor told me to skip", reasonUnwell: "Feeling unwell",
+    reasonOut: "Out of pills", reasonOther: "Other",
+    skippedBtn: "Skipped", skippedLine: "skipped — {reason}",
+    skipAria: "Skip this dose: {name} at {time}", undoSkipAria: "Undo skip: {name} at {time}",
+    skipToast: "{name} skipped — {reason}",
+    unskipToast: "Skip undone — {name} is back on today's list",
+    liveSkipped: " · {n} skipped",
+    dosesTakenSkipped: "{done} of {total} doses taken · {n} skipped",
+    allSortedToday: "All sorted for today ✓",
+    reportSkipped: "Skipped on purpose",
+    reportSkippedCount: "{n} skipped on purpose — not counted as missed",
+    skippedCount: "{n} skipped",
+    pauseLegend: "Pause for a few days",
+    pauseLead: "A paused medicine leaves today's list and its reminders stop until the date you pick — then it comes back on its own. If you're unsure, ask your doctor or pharmacist.",
+    pauseUntilLabel: "Pause until (that day included)",
+    pauseBtn: "Pause until this date", resumeBtn: "Resume now",
+    pausedLine: "Paused until {date} — resumes automatically",
+    pausedBannerLead: "⏸ Paused: {list}. No reminders for these until they resume. If you're unsure, ask your doctor or pharmacist.",
+    pausedItem: "{name} (until {date})",
+    pauseToast: "{name} paused until {date} — it will come back on its own",
+    resumeToast: "{name} resumed — back on today's list",
+    pauseErrPast: "Pick today or a later date to pause until.",
+    pausedAllToday: "Everything is paused right now — see the paused list below. Nothing is due until a medicine resumes.",
+    pauseStatusOn: "This medicine is paused until {date}.",
     reportRange: "{taken} of {due} doses taken · {range}",
     byMedicine: "By medicine", missedDoses: "Missed doses",
     dayAria: "{day} {date}: {taken} of {due} doses taken",
@@ -240,7 +266,7 @@ const I18N = {
     tour4Title: "Add by photo, not by typing",
     tour4Body: "Photograph the pharmacy label and MediDay reads the name, dose and times into the form for you. Try it with the sample label — then just check and save.",
     tour5Title: "A report worth showing the doctor",
-    tour5Body: "The weekly report shows adherence at a glance — this demo reads about 92%, with two missed evenings. Print it, or share the family link. That's MediDay: big print, a voice, and family in the loop.",
+    tour5Body: "The weekly report shows adherence at a glance — this demo reads about 92%, with two missed evenings and one dose skipped on purpose (recorded with its reason, never counted as missed). Print it, or share the family link. That's MediDay: big print, a voice, and family in the loop.",
     tourFinished: "Tour done — everything here is live demo data, tap anything ✓",
     familyAlertsTitle: "Missed-dose alerts for family",
     familyAlertsLead: "Get a notification on this device if a dose is still not ticked off an hour after its time — and another if a medicine is running low. Quiet at night (10pm–7am).",
@@ -336,7 +362,7 @@ const I18N = {
     liveConnLost: "· 连接断了——显示的是上次更新（{ago}），正在重试…",
     liveConnFail: "· 连接不上——请检查链接后再试。",
     liveUpdated: "· {ago}更新", liveConnecting: "· 正在连接…",
-    liveSummary: "今天：已吃 {taken} 顿 ✓{overdue}{toCome}",
+    liveSummary: "今天：已吃 {taken} 顿 ✓{skipped}{overdue}{toCome}",
     liveOverdue: " · {n} 顿已超时", liveToCome: " · 还剩 {n} 顿",
     justNow: "刚刚", secondsAgo: "{n} 秒前",
     minuteAgo: "{n} 分钟前", minutesAgo: "{n} 分钟前",
@@ -381,6 +407,32 @@ const I18N = {
     earlyBtn: "确定就再点一次",
     earlyWarn: "⚠ {name}要到 {time} 才吃。请先确认没有已经吃过——如果确实提前吃了，再点一次。",
     duplicateWarn: "⚠ 清单里已经有{name}了。重复添加可能导致吃两遍。如果这是另一种药，再点一次保存。",
+    skipThisDose: "这顿先不吃", skipDialogTitle: "这顿先不吃？",
+    skipDialogLead: "{name} · {time}。选一个原因——家人会看到这是有意跳过，不是漏吃。不确定就问医生或药师。",
+    reasonDoctor: "医生让停", reasonUnwell: "身体不舒服",
+    reasonOut: "没药了", reasonOther: "其他",
+    skippedBtn: "已跳过", skippedLine: "已跳过——{reason}",
+    skipAria: "跳过这一顿：{time} 的{name}", undoSkipAria: "撤销跳过：{time} 的{name}",
+    skipToast: "{name}已跳过——{reason}",
+    unskipToast: "已撤销跳过——{name}回到今天的清单",
+    liveSkipped: " · 跳过 {n} 顿",
+    dosesTakenSkipped: "已吃 {done}/{total} 顿 · 跳过 {n} 顿",
+    allSortedToday: "今天都安排好了 ✓",
+    reportSkipped: "有意跳过的",
+    reportSkippedCount: "有意跳过 {n} 顿——不算漏吃",
+    skippedCount: "跳过 {n} 顿",
+    pauseLegend: "暂停几天",
+    pauseLead: "暂停后，这味药会从今天的清单消失、提醒也停，直到您选的日期自动恢复。不确定就问医生或药师。",
+    pauseUntilLabel: "暂停到哪天（含当天）",
+    pauseBtn: "暂停到这一天", resumeBtn: "现在恢复",
+    pausedLine: "暂停到{date}，到期自动恢复",
+    pausedBannerLead: "⏸ 已暂停：{list}。恢复之前不会提醒。不确定就问医生或药师。",
+    pausedItem: "{name}（到{date}）",
+    pauseToast: "{name}已暂停到{date}——到期会自动恢复",
+    resumeToast: "{name}已恢复——回到今天的清单",
+    pauseErrPast: "请选择今天或以后的日期。",
+    pausedAllToday: "现在所有药都暂停了——见下面的暂停清单。恢复之前没有要吃的药。",
+    pauseStatusOn: "这味药已暂停到{date}。",
     reportRange: "已吃 {taken}/{due} 顿 · {range}",
     byMedicine: "按药品看", missedDoses: "漏吃的药",
     dayAria: "{day} {date} 日：已吃 {taken}/{due} 顿",
@@ -480,7 +532,7 @@ const I18N = {
     tour4Title: "拍照添加，不用打字",
     tour4Body: "拍一下药房标签，MediDay 把药名、剂量和时间读进表单。用示例标签试试——核对一下保存就行。",
     tour5Title: "值得给医生看的报告",
-    tour5Body: "每周报告一眼看清服药情况——这个演示大约 92%，漏了两个晚上的药。打印出来，或分享家人链接。这就是 MediDay：大字、语音、家人都在。",
+    tour5Body: "每周报告一眼看清服药情况——这个演示大约 92%，漏了两个晚上的药，还有一顿是有意跳过的（记了原因，绝不算漏吃）。打印出来，或分享家人链接。这就是 MediDay：大字、语音、家人都在。",
     tourFinished: "导览完成——这里都是真实的演示数据，随便点 ✓",
     familyAlertsTitle: "家人漏服提醒",
     familyAlertsLead: "如果一顿药过了一个小时还没打勾，这台设备会收到通知——药快吃完时也会提醒。夜里安静（晚上10点到早上7点不打扰）。",
@@ -644,6 +696,37 @@ function missPattern(missed) {
   }
   return best;
 }
+/* ---------- skip a dose / pause a medicine (pure, unit-tested) ----------
+   Autonomy, recorded honestly: a skipped dose is a decision with a
+   reason — shown to family as skipped, never counted as missed — and a
+   paused medicine leaves today's list until its resume date, then
+   comes back on its own. MediDay records the choice; it never advises
+   skipping or pausing ("if you're unsure, ask your doctor").
+   state.skipped maps "date|medId|time" -> reason code. A pause is
+   med.pausedFrom..med.pausedUntil (both YYYY-MM-DD, inclusive); after
+   pausedUntil the fields are stale and ignored everywhere. */
+const SKIP_REASONS = ["doctor", "unwell", "out", "other"];
+function normalizeSkipReason(v) {
+  return SKIP_REASONS.includes(v) ? v : null;
+}
+function isPaused(med, dateKey) {
+  const until = normalizeExpiry(med && med.pausedUntil);
+  if (!until || typeof dateKey !== "string" || dateKey > until) return false;
+  const from = normalizeExpiry(med && med.pausedFrom);
+  return !from || dateKey >= from;
+}
+function pausedMeds(meds, dateKey) {
+  return (meds || []).filter((m) => isPaused(m, dateKey));
+}
+function sanitizeSkipped(skipped) {
+  const out = {};
+  if (skipped && typeof skipped === "object")
+    for (const [k, v] of Object.entries(skipped)) {
+      const reason = normalizeSkipReason(v);
+      if (reason && /^\d{4}-\d{2}-\d{2}\|/.test(k)) out[k] = reason;
+    }
+  return out;
+}
 /* ---------- voice helpers (pure, unit-tested) ---------- */
 function voicePhrase(name, dose, lang) {
   if (lang === "zh") return dose ? `该吃${name}了，${dose}` : `该吃${name}了`;
@@ -656,7 +739,7 @@ function matchVoiceCommand(text) {
   return /\b(done|taken|took it|i took|finished|got it)\b/.test(s);
 }
 function pickVoiceDose(doses) {
-  return (doses || []).find((d) => !d.taken) || null;
+  return (doses || []).find((d) => !d.taken && !d.skipped) || null;
 }
 /* Announce at the dose minute, repeat +5 and +10 min (3 total), then stop.
    A page opened late still announces once if within an hour of the dose;
@@ -702,7 +785,9 @@ function agoText(seconds) {
 
 /* ---------- demo data: Margaret, with a week of history ----------
    7 doses a day. Two evenings were missed in the past week (4 doses),
-   so the weekly report reads ~92% — good, human, and worth a reminder. */
+   so the weekly report reads ~92% — good, human, and worth a reminder.
+   One Vitamin D dose was skipped on purpose (feeling unwell): recorded
+   with its reason, excluded from the missed list and the denominator. */
 function demoState(now = new Date(), lang = "en") {
   const zh = lang === "zh";
   const meds = [
@@ -720,13 +805,14 @@ function demoState(now = new Date(), lang = "en") {
     `${dayKey(-5, now)}|${meds[3].id}|21:30`,   // fell asleep early
     `${dayKey(-5, now)}|${meds[4].id}|21:30`,
   ]);
+  const skipped = { [`${dayKey(-3, now)}|${meds[2].id}|08:00`]: "unwell" };
   const taken = {}, takenAt = {};
   const nowMin = now.getHours() * 60 + now.getMinutes();
   for (let offset = -6; offset <= 0; offset++) {
     for (const med of meds) {
       for (const time of med.times) {
         const key = `${dayKey(offset, now)}|${med.id}|${time}`;
-        if (missed.has(key)) continue;
+        if (missed.has(key) || skipped[key]) continue;
         if (offset === 0) {
           const [h, m] = time.split(":").map(Number);
           if (h * 60 + m > nowMin - 30) continue; // today's recent/next doses stay tappable
@@ -736,12 +822,12 @@ function demoState(now = new Date(), lang = "en") {
       }
     }
   }
-  return { demo: true, person: zh ? "王奶奶" : "Margaret", meds, taken, takenAt };
+  return { demo: true, person: zh ? "王奶奶" : "Margaret", meds, taken, takenAt, skipped };
 }
 
 /* ---------- snapshot share link (base64url of UTF-8 JSON, fragment only) ---------- */
 function encodeShare(state) {
-  const payload = { p: state.person, m: state.meds, t: pickToday(state.taken), a: pickToday(state.takenAt) };
+  const payload = { p: state.person, m: state.meds, t: pickToday(state.taken), a: pickToday(state.takenAt), s: pickToday(state.skipped) };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let bin = "";
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
@@ -753,7 +839,7 @@ function decodeShare(code) {
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
   const payload = JSON.parse(new TextDecoder().decode(bytes));
   if (!payload || !Array.isArray(payload.m)) throw new Error("bad share payload");
-  return { person: String(payload.p || ""), meds: payload.m, taken: payload.t || {}, takenAt: payload.a || {} };
+  return { person: String(payload.p || ""), meds: payload.m, taken: payload.t || {}, takenAt: payload.a || {}, skipped: payload.s || {} };
 }
 function pickToday(taken) {
   const prefix = todayKey() + "|";
@@ -992,20 +1078,41 @@ function qrSvg(text, label) {
 }
 
 /* ---------- sync payload conversion (pure, unit-tested) ---------- */
-function eventsFromTaken(taken, sinceKey = "", takenAt = {}) {
-  return Object.keys(taken || {}).filter((k) => taken[k] && k.slice(0, 10) >= sinceKey).sort().map((key) => {
-    const parts = key.split("|");
-    const event = { date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1], taken: true };
-    const at = normalizeTakenAt(takenAt && takenAt[key]);
-    if (at) event.takenAt = at;
-    return event;
-  });
+function eventsFromTaken(taken, sinceKey = "", takenAt = {}, skipped = {}) {
+  const keys = new Set([...Object.keys(taken || {}), ...Object.keys(skipped || {})]);
+  return [...keys]
+    .filter((k) => k.slice(0, 10) >= sinceKey && ((taken && taken[k]) || normalizeSkipReason(skipped && skipped[k])))
+    .sort().map((key) => {
+      const parts = key.split("|");
+      const event = { date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1] };
+      if (taken && taken[key]) { // taken wins if a dose is somehow both
+        event.taken = true;
+        const at = normalizeTakenAt(takenAt && takenAt[key]);
+        if (at) event.takenAt = at;
+      } else {
+        event.taken = false;
+        event.skipped = true;
+        event.skipReason = normalizeSkipReason(skipped[key]);
+      }
+      return event;
+    });
+}
+function skippedFromEvents(events) {
+  const skipped = {};
+  if (Array.isArray(events))
+    for (const e of events) {
+      if (!e || e.taken === true || e.skipped !== true) continue;
+      const medId = e.medId || e.med_id || e.id;
+      const reason = normalizeSkipReason(e.skipReason);
+      if (e.date && medId && e.time && reason) skipped[`${e.date}|${medId}|${e.time}`] = reason;
+    }
+  return skipped;
 }
 function takenAtFromEvents(events) {
   const takenAt = {};
   if (Array.isArray(events))
     for (const e of events) {
-      if (!e || e.taken === false) continue;
+      if (!e || e.taken === false || e.skipped === true) continue;
       const medId = e.medId || e.med_id || e.id;
       const at = normalizeTakenAt(e.takenAt);
       if (e.date && medId && e.time && at) takenAt[`${e.date}|${medId}|${e.time}`] = at;
@@ -1016,7 +1123,7 @@ function takenFromEvents(events) {
   const taken = {};
   if (Array.isArray(events)) {
     for (const e of events) {
-      if (!e || e.taken === false) continue;
+      if (!e || e.taken === false || e.skipped === true) continue;
       const medId = e.medId || e.med_id || e.id;
       if (e.date && medId && e.time) taken[`${e.date}|${medId}|${e.time}`] = true;
     }
@@ -1041,6 +1148,10 @@ function sanitizeMeds(meds) {
     if (m.lowStock === true) med.lowStock = true;
     const expires = normalizeExpiry(m.expires);
     if (expires) med.expires = expires;
+    const pausedFrom = normalizeExpiry(m.pausedFrom);
+    const pausedUntil = normalizeExpiry(m.pausedUntil);
+    if (pausedFrom) med.pausedFrom = pausedFrom;
+    if (pausedUntil) med.pausedUntil = pausedUntil;
     if (typeof m.addedAt === "string" && m.addedAt) med.addedAt = m.addedAt.slice(0, 40);
     return med;
   }).filter((m) => m.times.length);
@@ -1049,29 +1160,43 @@ function sanitizeMeds(meds) {
 /* ---------- weekly adherence report (pure, unit-tested) ----------
    Window: last 7 days including today. A dose counts as "due" on past
    days always, and today once it is 30+ minutes past its time (grace).
-   Missed = due on a past day and not ticked. */
-function computeReport(meds, taken, now = new Date()) {
+   Missed = due on a past day and not ticked. A dose skipped on purpose
+   is NOT due and NOT missed — it is counted separately (skipped /
+   skippedList), so adherence is taken / (due excluding skips): the
+   decision is visible in the report without punishing the percentage.
+   Doses inside a known pause window (pausedFrom..pausedUntil) are
+   excluded entirely; a pause with no recorded start cannot rewrite
+   history, so only windows with a pausedFrom exclude past days. */
+function computeReport(meds, taken, now = new Date(), skipped = {}) {
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const days = [], missed = [], perMed = new Map();
-  let dueTotal = 0, takenTotal = 0;
-  for (const med of meds) perMed.set(med.id, { med, due: 0, taken: 0 });
+  const days = [], missed = [], skippedList = [], perMed = new Map();
+  let dueTotal = 0, takenTotal = 0, skippedTotal = 0;
+  for (const med of meds) perMed.set(med.id, { med, due: 0, taken: 0, skipped: 0 });
   for (let offset = -6; offset <= 0; offset++) {
     const date = dayKey(offset, now);
-    let due = 0, got = 0;
+    let due = 0, got = 0, skip = 0;
     for (const med of meds) {
+      if (normalizeExpiry(med.pausedFrom) && isPaused(med, date)) continue;
       for (const time of med.times) {
         const [h, m] = time.split(":").map(Number);
         if (offset === 0 && h * 60 + m > nowMin - 30) continue;
+        const key = `${date}|${med.id}|${time}`;
+        const reason = taken[key] ? null : normalizeSkipReason(skipped && skipped[key]);
+        if (reason) {
+          skip++; skippedTotal++; perMed.get(med.id).skipped++;
+          skippedList.push({ date, med, time, reason });
+          continue;
+        }
         due++; perMed.get(med.id).due++;
-        if (taken[`${date}|${med.id}|${time}`]) { got++; perMed.get(med.id).taken++; }
+        if (taken[key]) { got++; perMed.get(med.id).taken++; }
         else if (offset < 0) missed.push({ date, med, time });
       }
     }
-    days.push({ date, due, taken: got, pct: due ? Math.round((got / due) * 100) : null });
+    days.push({ date, due, taken: got, skipped: skip, pct: due ? Math.round((got / due) * 100) : null });
     dueTotal += due; takenTotal += got;
   }
   return {
-    days, missed,
+    days, missed, skippedList, skipped: skippedTotal,
     perMed: [...perMed.values()].map((r) => ({ ...r, pct: r.due ? Math.round((r.taken / r.due) * 100) : null })),
     due: dueTotal, taken: takenTotal,
     pct: dueTotal ? Math.round((takenTotal / dueTotal) * 100) : null,
@@ -1107,13 +1232,14 @@ try { syncCode = (JSON.parse(localStorage.getItem(LS_SYNC) || "null") || {}).cod
 let state = load();
 
 function load() {
-  if (liveMode) return { person: "", meds: [], taken: {}, takenAt: {} };
+  if (liveMode) return { person: "", meds: [], taken: {}, takenAt: {}, skipped: {} };
   const m = location.hash.match(/#share=([A-Za-z0-9_-]+)/);
   if (m) {
     try {
       const shared = decodeShare(m[1]);
       readOnly = true;
       shared.meds = sanitizeMeds(shared.meds);
+      shared.skipped = sanitizeSkipped(shared.skipped);
       return shared;
     } catch { /* fall through to local state */ }
   }
@@ -1121,7 +1247,11 @@ function load() {
     const raw = localStorage.getItem(LS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.meds)) { parsed.taken = parsed.taken || {}; parsed.takenAt = parsed.takenAt || {}; return parsed; }
+      if (parsed && Array.isArray(parsed.meds)) {
+        parsed.taken = parsed.taken || {}; parsed.takenAt = parsed.takenAt || {};
+        parsed.skipped = sanitizeSkipped(parsed.skipped);
+        return parsed;
+      }
     }
   } catch { /* corrupted storage -> demo */ }
   const demo = demoState(new Date(), LANG);
@@ -1173,7 +1303,7 @@ async function pushState() {
   try {
     const data = await api("/api/state", {
       method: "PUT",
-      body: { code: syncCode, person: state.person || "", meds: state.meds, events: eventsFromTaken(state.taken, dayKey(-60), state.takenAt) },
+      body: { code: syncCode, person: state.person || "", meds: state.meds, events: eventsFromTaken(state.taken, dayKey(-60), state.takenAt, state.skipped) },
     });
     lastServerUpdate = parseUpdatedAt(data.updatedAt) || Date.now();
     setSyncStatus(t("synced", { ago: agoText((Date.now() - lastServerUpdate) / 1000) }));
@@ -1213,9 +1343,10 @@ async function pollLive() {
       meds: sanitizeMeds(data.meds),
       taken: takenFromEvents(data.events ?? data.taken),
       takenAt: takenAtFromEvents(data.events),
+      skipped: skippedFromEvents(data.events),
     };
-    const changed = JSON.stringify([next.person, next.meds, next.taken, next.takenAt]) !==
-      JSON.stringify([state.person, state.meds, state.taken, state.takenAt]);
+    const changed = JSON.stringify([next.person, next.meds, next.taken, next.takenAt, next.skipped]) !==
+      JSON.stringify([state.person, state.meds, state.taken, state.takenAt, state.skipped]);
     state = next;
     liveLoaded = true; liveError = false;
     lastLiveFetch = Date.now();
@@ -1238,10 +1369,26 @@ function groupOf(time) {
 }
 function todaysDoses() {
   const doses = [];
-  for (const med of state.meds)
-    for (const time of med.times)
-      doses.push({ med, time, key: `${todayKey()}|${med.id}|${time}`, taken: !!state.taken[`${todayKey()}|${med.id}|${time}`] });
+  const today = todayKey();
+  for (const med of state.meds) {
+    if (isPaused(med, today)) continue; // paused: off today's list entirely
+    for (const time of med.times) {
+      const key = `${today}|${med.id}|${time}`;
+      doses.push({
+        med, time, key,
+        taken: !!state.taken[key],
+        skipped: state.taken[key] ? null : normalizeSkipReason((state.skipped || {})[key]),
+      });
+    }
+  }
   return doses.sort((a, b) => a.time.localeCompare(b.time) || a.med.name.localeCompare(b.med.name));
+}
+const reasonLabel = (code) =>
+  t({ doctor: "reasonDoctor", unwell: "reasonUnwell", out: "reasonOut", other: "reasonOther" }[code] || "reasonOther");
+function pausedLine(med) {
+  if (!isPaused(med, todayKey())) return "";
+  const date = keyToDate(med.pausedUntil).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+  return t("pausedLine", { date });
 }
 
 /* ---------- rendering ---------- */
@@ -1255,13 +1402,19 @@ function render() {
 
   const doses = todaysDoses();
   const done = doses.filter((d) => d.taken).length;
-  const pct = doses.length ? Math.round((done / doses.length) * 100) : 0;
+  const skippedN = doses.filter((d) => d.skipped).length;
+  const dueToday = doses.length - skippedN; // a skip is resolved, not owed
+  const pct = dueToday ? Math.round((done / dueToday) * 100) : doses.length ? 100 : 0;
   $("#progress-ring").style.setProperty("--pct", pct);
   $("#progress-pct").textContent = `${pct}%`;
   $("#progress-text").textContent = liveMode && !liveLoaded
     ? t(liveError ? "progressNoConnect" : "progressConnecting")
     : doses.length
-      ? done === doses.length ? t("allDoneToday") : t("dosesTaken", { done, total: doses.length })
+      ? done === dueToday
+        ? t(skippedN ? "allSortedToday" : "allDoneToday")
+        : skippedN
+          ? t("dosesTakenSkipped", { done, total: dueToday, n: skippedN })
+          : t("dosesTaken", { done, total: doses.length })
       : t("noDosesToday");
   const who = state.person ? t("someones", { name: state.person }) : null;
   $("#hero-sub").textContent = liveMode
@@ -1271,10 +1424,12 @@ function render() {
     : readOnly
       ? t("heroSnapshotSub", { who: who || t("aLovedOnes") })
       : doses.length
-        ? done === doses.length
+        ? done === dueToday
           ? t("heroAllDone")
           : t("heroSub") + (syncCode ? t("heroSubFamily") : "")
-        : t("heroStart");
+        : state.meds.length
+          ? t("pausedAllToday")
+          : t("heroStart");
 
   const demoNote = $("#demo-note");
   demoNote.hidden = !state.demo || readOnly;
@@ -1283,6 +1438,7 @@ function render() {
   }
   $("#progress-card").setAttribute("aria-label", t("progressAria", { pct, text: $("#progress-text").textContent }));
   renderStockBanner();
+  renderPausedBanner();
   renderVoicePrompt();
   renderNext(doses, now);
   renderDoses(doses, now);
@@ -1340,6 +1496,25 @@ function renderStockBanner() {
     { list: expiring.map((m) => t("expiryItem", { name: m.name, when: expiryLine(m) })).join(joiner) }));
   $("#stock-banner-text").textContent = parts.join(" ");
 }
+function renderPausedBanner() {
+  const banner = $("#paused-banner");
+  if (!banner) return;
+  const paused = pausedMeds(state.meds, todayKey());
+  banner.hidden = !paused.length || (liveMode && !liveLoaded);
+  if (banner.hidden) return;
+  const joiner = LANG === "zh" ? "、" : ", ";
+  $("#paused-banner-text").textContent = t("pausedBannerLead", {
+    list: paused.map((m) => t("pausedItem", {
+      name: m.name,
+      date: keyToDate(m.pausedUntil).toLocaleDateString(locale(), { day: "numeric", month: "short" }),
+    })).join(joiner),
+  });
+  const actions = $("#paused-banner-actions");
+  actions.innerHTML = readOnly ? "" : paused.map((m) =>
+    `<button class="btn btn-ghost" type="button" data-resume="${esc(m.id)}">${esc(t("resumeBtn"))}: ${esc(m.name)}</button>`).join("");
+  actions.querySelectorAll("[data-resume]").forEach((btn) =>
+    btn.addEventListener("click", () => resumeMed(btn.dataset.resume)));
+}
 function renderLiveBanner() {
   const banner = $("#live-banner");
   banner.hidden = !liveMode;
@@ -1347,11 +1522,12 @@ function renderLiveBanner() {
   const doses = todaysDoses();
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
   const taken = doses.filter((d) => d.taken).length;
+  const skippedN = doses.filter((d) => d.skipped).length;
   const overdue = doses.filter((d) => {
     const [h, m] = d.time.split(":").map(Number);
-    return !d.taken && h * 60 + m < nowMin - 30;
+    return !d.taken && !d.skipped && h * 60 + m < nowMin - 30;
   }).length;
-  const toCome = doses.length - taken - overdue;
+  const toCome = doses.length - taken - skippedN - overdue;
   $("#live-title").textContent = state.person ? t("liveTitle", { name: state.person }) : t("liveTitlePlain");
   $("#live-detail").textContent = liveError
     ? liveLoaded
@@ -1363,6 +1539,7 @@ function renderLiveBanner() {
   $("#live-summary").textContent = liveLoaded && doses.length
     ? t("liveSummary", {
         taken,
+        skipped: skippedN ? t("liveSkipped", { n: skippedN }) : "",
         overdue: overdue ? t("liveOverdue", { n: overdue }) : "",
         toCome: toCome ? t("liveToCome", { n: toCome }) : "",
       })
@@ -1375,12 +1552,12 @@ function renderLiveBanner() {
 function renderNext(doses, now) {
   const el = $("#next-dose");
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const next = doses.find((d) => !d.taken);
+  const next = doses.find((d) => !d.taken && !d.skipped);
   if (!doses.length) { el.hidden = true; return; }
   el.hidden = false;
   if (!next) {
     el.className = "next-dose done no-print";
-    el.innerHTML = `<div class="nd-label">${esc(t("todayWord"))}</div><div class="nd-main">${esc(t("allTaken"))}</div><div class="nd-sub">${esc(t("nothingTomorrow"))}</div>`;
+    el.innerHTML = `<div class="nd-label">${esc(t("todayWord"))}</div><div class="nd-main">${esc(t(doses.some((d) => d.skipped) ? "allSortedToday" : "allTaken"))}</div><div class="nd-sub">${esc(t("nothingTomorrow"))}</div>`;
     return;
   }
   const [nh, nm] = next.time.split(":").map(Number);
@@ -1388,7 +1565,7 @@ function renderNext(doses, now) {
   const when = diff > 90 ? t("whenAt", { time: fmtTime(next.time) })
     : diff > 0 ? t("whenIn", { n: diff, s: diff === 1 ? "" : "s" })
     : diff === 0 ? t("whenNow") : t("whenOverdue");
-  const sameTime = doses.filter((d) => !d.taken && d.time === next.time).length;
+  const sameTime = doses.filter((d) => !d.taken && !d.skipped && d.time === next.time).length;
   el.className = "next-dose no-print";
   el.innerHTML = `<div class="nd-text">
       <div class="nd-label">${esc(t("nextDose", { when }))}</div>
@@ -1403,39 +1580,48 @@ function renderNext(doses, now) {
 
 function renderDoses(doses, now) {
   const wrap = $("#dose-groups");
-  $("#empty-state").hidden = doses.length > 0 || (liveMode && !liveLoaded);
+  $("#empty-state").hidden = doses.length > 0 || state.meds.length > 0 || (liveMode && !liveLoaded);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   let html = "", lastGroup = "";
   for (const d of doses) {
     const g = groupOf(d.time);
     if (g !== lastGroup) { html += `<h3 class="group-title">${esc(t("group" + g))}</h3>`; lastGroup = g; }
     const [dh, dm] = d.time.split(":").map(Number);
-    const overdue = !d.taken && dh * 60 + dm < nowMin - 30;
-    const label = d.taken ? t("takenBtn") : readOnly ? t(overdue ? "missedBtn" : "notYet")
+    const overdue = !d.taken && !d.skipped && dh * 60 + dm < nowMin - 30;
+    const label = d.taken ? t("takenBtn") : d.skipped ? t("skippedBtn")
+      : readOnly ? t(overdue ? "missedBtn" : "notYet")
       : armedEarlyKey === d.key ? t("earlyBtn") : t("iTookIt");
     const takenAt = d.taken ? normalizeTakenAt(state.takenAt && state.takenAt[d.key]) : null;
     const low = isLowStock(d.med);
-    html += `<article class="dose ${d.taken ? "taken" : ""} ${overdue ? "overdue" : ""}" style="--c:${esc(d.med.color)}">
+    html += `<article class="dose ${d.taken ? "taken" : ""} ${d.skipped ? "skipped" : ""} ${overdue ? "overdue" : ""}" style="--c:${esc(d.med.color)}">
       <div class="time">${fmtTime(d.time)}<small>${esc(t("group" + g))}</small></div>
       <div class="what">
         <div class="name">${esc(d.med.name)}${overdue ? `<span class="due-flag">${esc(t("dueFlag"))}</span>` : ""}${low ? `<span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}${(() => { const st = expiryStatus(d.med); return st && st.level !== "ok" ? `<span class="due-flag stock-flag">⚠ ${esc(t(st.level === "expired" ? "expiryFlagPast" : "expiryFlagSoon"))}</span>` : ""; })()}</div>
-        <div class="detail">${esc([d.med.dose, d.med.note, stockLine(d.med), takenAt ? t("takenAtLine", { time: fmtTime(takenAt) }) : ""].filter(Boolean).join(" · "))}</div>
+        <div class="detail">${esc([d.med.dose, d.med.note, stockLine(d.med), takenAt ? t("takenAtLine", { time: fmtTime(takenAt) }) : "", d.skipped ? t("skippedLine", { reason: reasonLabel(d.skipped) }) : ""].filter(Boolean).join(" · "))}</div>
       </div>
-      <button class="check-btn" type="button" data-check="${esc(d.key)}" ${readOnly ? "disabled" : ""}
-        aria-pressed="${d.taken}" aria-label="${esc(t(d.taken ? "undoAria" : "markTakenAria", { name: d.med.name, time: fmtTime(d.time) }))}">
-        ${esc(label)}</button>
+      <div class="dose-actions">
+        <button class="check-btn" type="button" ${d.skipped ? `data-unskip="${esc(d.key)}"` : `data-check="${esc(d.key)}"`} ${readOnly ? "disabled" : ""}
+          aria-pressed="${d.taken || !!d.skipped}" aria-label="${esc(t(d.taken ? "undoAria" : d.skipped ? "undoSkipAria" : "markTakenAria", { name: d.med.name, time: fmtTime(d.time) }))}">
+          ${esc(label)}</button>
+        ${!readOnly && !d.taken && !d.skipped ? `<button class="skip-btn" type="button" data-skip="${esc(d.key)}"
+          aria-label="${esc(t("skipAria", { name: d.med.name, time: fmtTime(d.time) }))}">${esc(t("skipThisDose"))}</button>` : ""}
+      </div>
     </article>`;
   }
   wrap.innerHTML = html;
   wrap.querySelectorAll("[data-check]").forEach((btn) =>
     btn.addEventListener("click", () => toggleTaken(btn.dataset.check)));
+  wrap.querySelectorAll("[data-skip]").forEach((btn) =>
+    btn.addEventListener("click", () => openSkipDialog(btn.dataset.skip)));
+  wrap.querySelectorAll("[data-unskip]").forEach((btn) =>
+    btn.addEventListener("click", () => unskipDose(btn.dataset.unskip)));
 }
 
 function renderReport(now = new Date()) {
   const body = $("#report-body");
   $("#report-print-title").textContent = state.person
     ? t("reportTitleNamed", { name: state.person }) : t("reportTitle");
-  const r = computeReport(state.meds, state.taken, now);
+  const r = computeReport(state.meds, state.taken, now, state.skipped);
   const range = `${keyToDate(r.days[0].date).toLocaleDateString(locale(), { day: "numeric", month: "short" })} – ` +
     `${now.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" })}`;
   $("#report-print-sub").textContent = t("reportSub", { range, taken: r.taken, due: r.due });
@@ -1470,12 +1656,12 @@ function renderReport(now = new Date()) {
       <span class="day-label">${isToday ? esc(t("todayShort")) : esc(label)}</span>
     </div>`;
   }).join("");
-  const medRows = r.perMed.map(({ med, due, taken, pct }) => `<li>
+  const medRows = r.perMed.map(({ med, due, taken, skipped, pct }) => `<li>
       <span class="dot" style="--c:${esc(med.color)}"></span>
       <span class="report-med-name">${esc(med.name)}</span>
       <span class="report-bar" role="img" aria-label="${esc(t("medReportAria", { name: med.name, taken, due, pct: pct ?? 0 }))}">
         <span class="report-fill" style="width:${pct ?? 0}%;--c:${esc(med.color)}"></span></span>
-      <span class="report-med-score">${taken}/${due}${pct !== null ? ` · ${pct}%` : ""}</span>
+      <span class="report-med-score">${taken}/${due}${pct !== null ? ` · ${pct}%` : ""}${skipped ? ` · ${esc(t("skippedCount", { n: skipped }))}` : ""}</span>
     </li>`).join("");
   const missedByDay = new Map();
   for (const x of r.missed) {
@@ -1487,18 +1673,29 @@ function renderReport(now = new Date()) {
         `<li><strong>${keyToDate(date).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })}</strong> — ` +
         `${items.map((x) => `${esc(x.med.name)} ${fmtTime(x.time)}`).join(" · ")}</li>`).join("")}</ul>`
     : "";
+  const skippedByDay = new Map();
+  for (const x of r.skippedList) {
+    if (!skippedByDay.has(x.date)) skippedByDay.set(x.date, []);
+    skippedByDay.get(x.date).push(x);
+  }
+  const skippedHtml = r.skippedList.length
+    ? `<h3 class="report-h">${esc(t("reportSkipped"))}</h3><ul class="missed-list">${[...skippedByDay.entries()].map(([date, items]) =>
+        `<li><strong>${keyToDate(date).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })}</strong> — ` +
+        `${items.map((x) => `${esc(x.med.name)} ${fmtTime(x.time)} (${esc(reasonLabel(x.reason))})`).join(" · ")}</li>`).join("")}</ul>`
+    : "";
   body.innerHTML = `
     <div class="report-top">
       <div class="report-pct" role="img" aria-label="${esc(t("adherenceAria", { pct: r.pct }))}">${r.pct}%</div>
       <div>
         <p class="report-verdict">${esc(verdict)}</p>
-        <p class="report-range">${esc(t("reportRange", { taken: r.taken, due: r.due, range }))}${insight ? `<br>${esc(insight)}` : ""}</p>
+        <p class="report-range">${esc(t("reportRange", { taken: r.taken, due: r.due, range }))}${r.skipped ? `<br>${esc(t("reportSkippedCount", { n: r.skipped }))}` : ""}${insight ? `<br>${esc(insight)}` : ""}</p>
       </div>
     </div>
     <div class="day-bars">${dayBars}</div>
     <h3 class="report-h">${esc(t("byMedicine"))}</h3>
     <ul class="report-meds">${medRows}</ul>
-    ${missedHtml}`;
+    ${missedHtml}
+    ${skippedHtml}`;
 }
 
 function renderWeek() {
@@ -1516,7 +1713,7 @@ function renderWeek() {
     for (const time of [...med.times].sort())
       rows.push(`<tr>
         <td class="med-cell"><span class="dot" style="--c:${esc(med.color)}"></span>${esc(med.name)}
-          <small>${esc([med.dose, med.note, stockLine(med), expiryLine(med)].filter(Boolean).join(" · "))}</small></td>
+          <small>${esc([med.dose, med.note, stockLine(med), expiryLine(med), pausedLine(med)].filter(Boolean).join(" · "))}</small></td>
         <td><strong>${fmtTime(time)}</strong></td>
         ${days.map((_, i) => `<td class="tick${i === todayIdx ? " today-col" : ""}">☐</td>`).join("")}
       </tr>`);
@@ -1540,11 +1737,14 @@ function renderCabinet() {
   ul.innerHTML = state.meds.map((med) => `<li>
       <span class="dot" style="--c:${esc(med.color)}"></span>
       <div class="what"><div class="name">${esc(med.name)}</div>
-      <div class="detail">${esc([med.dose, med.times.map(fmtTime).join(LANG === "zh" ? "、" : ", "), med.note, stockLine(med), expiryLine(med)].filter(Boolean).join(" · "))}${isLowStock(med) ? ` <span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}</div></div>
+      <div class="detail">${esc([med.dose, med.times.map(fmtTime).join(LANG === "zh" ? "、" : ", "), med.note, stockLine(med), expiryLine(med), pausedLine(med)].filter(Boolean).join(" · "))}${isLowStock(med) ? ` <span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}</div></div>
+      ${!readOnly && isPaused(med, todayKey()) ? `<button class="btn btn-ghost" type="button" data-resume="${esc(med.id)}">${esc(t("resumeBtn"))}</button>` : ""}
       ${readOnly ? "" : `<button class="btn btn-ghost" type="button" data-edit="${esc(med.id)}">${esc(t("editBtn"))}</button>`}
     </li>`).join("") || `<li>${esc(t("noMedsYet"))}</li>`;
   ul.querySelectorAll("[data-edit]").forEach((btn) =>
     btn.addEventListener("click", () => openMedDialog(btn.dataset.edit)));
+  ul.querySelectorAll("[data-resume]").forEach((btn) =>
+    btn.addEventListener("click", () => resumeMed(btn.dataset.resume)));
 }
 
 function renderSync() {
@@ -1566,7 +1766,7 @@ function renderSync() {
 }
 
 /* ---------- actions ---------- */
-let lastToggle = null, toastTimer = null;
+let lastUndoFn = null, toastTimer = null;
 let armedEarlyKey = null, armedEarlyTimer = null;
 function toggleTaken(key, opts = {}) {
   if (readOnly || typeof key !== "string" || !key.includes("|")) return;
@@ -1607,11 +1807,12 @@ function toggleTaken(key, opts = {}) {
   state.takenAt = state.takenAt || {};
   if (was) { delete state.taken[key]; delete state.takenAt[key]; }
   else {
+    if (state.skipped) delete state.skipped[key]; // taken replaces a skip
     state.taken[key] = true;
     const now = new Date();
     state.takenAt[key] = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   }
-  lastToggle = key;
+  lastUndoFn = () => toggleTaken(key);
   if (!was) stopVoiceFor(key); // ticked off -> no more spoken repeats for this dose
   save(); render(); scheduleSync();
   const dose = todaysDoses().find((d) => d.key === key);
@@ -1634,7 +1835,111 @@ function showToast(text, opts = {}) {
   toastTimer = setTimeout(() => ($("#toast").hidden = true), 6000);
 }
 $("#toast-undo").addEventListener("click", () => {
-  if (lastToggle) { toggleTaken(lastToggle); $("#toast").hidden = true; }
+  if (lastUndoFn) { const fn = lastUndoFn; lastUndoFn = null; fn(); $("#toast").hidden = true; }
+});
+
+/* ---------- skip this dose / pause a medicine (actions) ----------
+   Recording a skip never touches stock and stops voice repeats for
+   that dose. The checkoff POST carries the skip so family alerts and
+   push reminders respect it at once; the debounced state push (which
+   includes skipped events) reconciles everything else. */
+let skipDialogKey = null;
+function openSkipDialog(key) {
+  if (readOnly) return;
+  const dose = todaysDoses().find((d) => d.key === key);
+  if (!dose || dose.taken || dose.skipped) return;
+  skipDialogKey = key;
+  $("#skip-dialog-lead").textContent =
+    t("skipDialogLead", { name: dose.med.name, time: fmtTime(dose.time) });
+  $("#skip-dialog").showModal();
+}
+function postCheckoff(key, extra) {
+  if (!syncCode) return;
+  const parts = key.split("|");
+  api("/api/checkoff", {
+    method: "POST",
+    body: { code: syncCode, date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1], ...extra },
+  }).catch(() => { /* the debounced state push reconciles */ });
+}
+function skipDose(key, reason) {
+  const code = normalizeSkipReason(reason);
+  if (readOnly || !code || state.taken[key]) return;
+  state.skipped = state.skipped || {};
+  state.skipped[key] = code;
+  stopVoiceFor(key); // skipped -> no more spoken repeats for this dose
+  lastUndoFn = () => unskipDose(key);
+  save(); render(); scheduleSync();
+  const dose = todaysDoses().find((d) => d.key === key);
+  showToast(t("skipToast", { name: dose ? dose.med.name : t("doseWord"), reason: reasonLabel(code) }));
+  postCheckoff(key, { taken: false, skipped: true, skipReason: code });
+}
+function unskipDose(key) {
+  if (readOnly || !(state.skipped || {})[key]) return;
+  const reason = state.skipped[key];
+  delete state.skipped[key];
+  lastUndoFn = () => skipDose(key, reason);
+  save(); render(); scheduleSync();
+  const dose = todaysDoses().find((d) => d.key === key);
+  showToast(t("unskipToast", { name: dose ? dose.med.name : t("doseWord") }));
+  postCheckoff(key, { taken: false, skipped: false });
+}
+document.querySelectorAll("[data-skip-reason]").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    $("#skip-dialog").close();
+    if (skipDialogKey) skipDose(skipDialogKey, btn.dataset.skipReason);
+    skipDialogKey = null;
+  }));
+$("#btn-skip-cancel").addEventListener("click", () => { skipDialogKey = null; $("#skip-dialog").close(); });
+
+/* Pause: med.pausedFrom = today, med.pausedUntil = picked date. The
+   medicine leaves today's list, next-dose, voice and push, and comes
+   back by itself the day after pausedUntil. Resume clears both. */
+function resumeMed(id) {
+  if (readOnly) return;
+  const med = state.meds.find((m) => m.id === id);
+  if (!med) return;
+  delete med.pausedFrom;
+  delete med.pausedUntil;
+  save(); render(); scheduleSync();
+  showToast(t("resumeToast", { name: med.name }), { undo: false });
+}
+function syncPauseControls(med) {
+  const fieldset = $("#pause-fieldset");
+  fieldset.hidden = !med;
+  if (!med) return;
+  const paused = isPaused(med, todayKey());
+  $("#pause-status").textContent = paused
+    ? t("pauseStatusOn", { date: keyToDate(med.pausedUntil).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }) })
+    : "";
+  $("#pause-status").hidden = !paused;
+  $("#btn-resume-med").hidden = !paused;
+  $("#f-pause-until").value = paused ? med.pausedUntil : dayKey(3);
+  $("#f-pause-until").min = todayKey();
+  $("#pause-error").hidden = true;
+}
+$("#btn-pause-med").addEventListener("click", () => {
+  const med = editingId ? state.meds.find((m) => m.id === editingId) : null;
+  if (!med) return;
+  const until = normalizeExpiry($("#f-pause-until").value);
+  if (!until || until < todayKey()) {
+    const err = $("#pause-error");
+    err.textContent = t("pauseErrPast");
+    err.hidden = false;
+    return;
+  }
+  med.pausedFrom = todayKey();
+  med.pausedUntil = until;
+  save(); render(); scheduleSync();
+  syncPauseControls(med);
+  showToast(t("pauseToast", {
+    name: med.name,
+    date: keyToDate(until).toLocaleDateString(locale(), { day: "numeric", month: "short" }),
+  }), { undo: false });
+});
+$("#btn-resume-med").addEventListener("click", () => {
+  if (!editingId) return;
+  resumeMed(editingId);
+  syncPauseControls(state.meds.find((m) => m.id === editingId));
 });
 async function copyText(text, btn, doneLabel) {
   doneLabel = doneLabel || t("copied");
@@ -1693,6 +1998,7 @@ function openMedDialog(id = null, focusPhoto = false) {
   formTimes = med ? [...med.times] : ["08:00"];
   formColor = med?.color || COLORS[state.meds.length % COLORS.length];
   $("#btn-delete-med").hidden = !med;
+  syncPauseControls(med);
   $("#form-error").hidden = true;
   duplicateArmedFor = null;
   syncFormControls();
@@ -1740,6 +2046,12 @@ $("#med-form").addEventListener("submit", (e) => {
   if (expires) med.expires = expires;
   const existing = editingId ? state.meds.find((m) => m.id === editingId) : null;
   med.addedAt = existing?.addedAt || new Date().toISOString();
+  /* Carry a live/recent pause through an edit; a pause that ended
+     before the report window is stale and dropped here. */
+  if (existing && normalizeExpiry(existing.pausedUntil) && existing.pausedUntil >= dayKey(-7)) {
+    if (normalizeExpiry(existing.pausedFrom)) med.pausedFrom = existing.pausedFrom;
+    med.pausedUntil = existing.pausedUntil;
+  }
   state.demo = false;
   if (editingId) state.meds = state.meds.map((m) => (m.id === editingId ? med : m));
   else state.meds.push(med);
@@ -2070,7 +2382,7 @@ $("#btn-demo").addEventListener("click", () => {
 });
 $("#btn-clear").addEventListener("click", () => {
   if (!confirm(t("clearConfirm", { extra: syncCode ? t("clearExtra") : "" }))) return;
-  state = { person: "", meds: [], taken: {} };
+  state = { person: "", meds: [], taken: {}, takenAt: {}, skipped: {} };
   save(); render(); scheduleSync();
 });
 
@@ -2158,7 +2470,7 @@ function renderVoiceBanner(doses) {
 function stopVoiceFor(key) {
   if (announced[key]) { announced[key].count = 3; saveAnnounced(); }
   if (voiceBannerKeys.includes(key)) {
-    const left = todaysDoses().filter((d) => voiceBannerKeys.includes(d.key) && !d.taken);
+    const left = todaysDoses().filter((d) => voiceBannerKeys.includes(d.key) && !d.taken && !d.skipped);
     renderVoiceBanner(left);
     if (!left.length && speechSupported()) speechSynthesis.cancel();
   }
@@ -2169,7 +2481,7 @@ function checkVoiceAnnouncements() {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const due = [];
   for (const d of todaysDoses()) {
-    if (d.taken) continue;
+    if (d.taken || d.skipped) continue;
     const [h, m] = d.time.split(":").map(Number);
     const rec = announced[d.key] || { count: 0, lastMin: null };
     if (announcementDue(h * 60 + m, nowMin, rec.count, rec.lastMin)) {
@@ -2211,7 +2523,7 @@ $("#btn-voice-test").addEventListener("click", () => {
 $("#btn-voice-took").addEventListener("click", () => {
   const keys = [...voiceBannerKeys];
   renderVoiceBanner([]);
-  keys.forEach((k) => { if (!state.taken[k]) toggleTaken(k, { confirmed: true }); });
+  keys.forEach((k) => { if (!state.taken[k] && !(state.skipped || {})[k]) toggleTaken(k, { confirmed: true }); });
 });
 $("#btn-voice-dismiss").addEventListener("click", () => {
   voiceBannerKeys.forEach((k) => { if (announced[k]) announced[k].count = 3; });

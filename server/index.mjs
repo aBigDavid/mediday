@@ -20,6 +20,8 @@ import {
   missedMessage,
   normalizeAlertSettings,
   normalizeLocale,
+  normalizeSkipReason,
+  planDoseReminders,
   planMissedAlerts,
   planRefillAlerts,
   pruneDedupeKeys,
@@ -238,6 +240,11 @@ async function checkoff(req, res) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return fail(res, 400, "date must be YYYY-MM-DD");
   if (!/^\d{2}:\d{2}$/.test(time || "")) return fail(res, 400, "time must be HH:MM");
   const taken = body.taken !== false;
+  // Skip-this-dose: taken=false + skipped=true + a known reason code.
+  // Anything else claiming to be a skip is rejected, not stored.
+  const skipped = !taken && body.skipped === true;
+  const skipReason = skipped ? normalizeSkipReason(body.skipReason) : null;
+  if (skipped && !skipReason) return fail(res, 400, "skipReason must be a known reason code");
 
   const client = await (await pool()).connect();
   try {
@@ -257,6 +264,7 @@ async function checkoff(req, res) {
     const event = { medId, date, time, taken, at: new Date().toISOString() };
     if (taken && typeof body.takenAt === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(body.takenAt))
       event.takenAt = body.takenAt;
+    if (skipped) { event.skipped = true; event.skipReason = skipReason; }
     if (idx >= 0) events[idx] = event;
     else events.push(event);
     // Keep the log bounded: drop oldest beyond 2000.
@@ -550,23 +558,11 @@ async function cronDispatch(req, res) {
       continue;
     }
 
-    // --- patient dose-time reminder (v2 behaviour, unchanged) ---
-    const takenKeys = new Set(
-      events.filter((e) => e?.taken).map((e) => `${e.date}|${e.medId}|${e.time}`),
-    );
-    const due = [];
-    for (const med of meds) {
-      for (const time of Array.isArray(med.times) ? med.times : []) {
-        const m = /^(\d{2}):(\d{2})$/.exec(time || "");
-        if (!m) continue;
-        const dueMin = Number(m[1]) * 60 + Number(m[2]);
-        // Due within the last 2 minutes (scheduler runs every minute).
-        if (local.minutes - dueMin < 0 || local.minutes - dueMin > 2) continue;
-        const key = `${local.date}|${med.id}|${time}`;
-        if (takenKeys.has(key) || lastSent[key]) continue;
-        due.push({ med, time, key });
-      }
-    }
+    // --- patient dose-time reminder (pure planner in alerts.mjs;
+    // taken, skipped and paused doses never remind) ---
+    const due = planDoseReminders({
+      meds, events, date: local.date, nowMinutes: local.minutes, lastSent,
+    });
     if (!due.length) {
       if (JSON.stringify(lastSent) !== JSON.stringify(row.last_sent))
         await saveLastSent(row.id, lastSent);
