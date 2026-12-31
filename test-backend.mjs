@@ -12,11 +12,13 @@ import {
   normalizeAlertSettings,
   normalizeDateKey,
   normalizeSkipReason,
+  effectiveDueMinutes,
   planDoseReminders,
   planMissedAlerts,
   planRefillAlerts,
   pruneDedupeKeys,
   refillMessage,
+  validateChanges,
   validateState,
 } from "./server/alerts.mjs";
 
@@ -345,4 +347,66 @@ scenario("validateState: pause window + skip reason contract, old clients still 
   assert.match(validateState([], ev({ skipped: "yes", skipReason: "out" })), /skipped/);
 });
 
-console.log(`\nAll ${passed} MediDay backend scenarios passed (missed-dose, escalation, quiet hours, dedupe, refill crossing, skip/pause, settings, messages).`);
+// ---------- snooze + ingredient ----------
+scenario("snoozed dose: family clock runs from snoozed time, capped at dose+60", () => {
+  const ev = (until) => [{ medId: "m1", date: "2026-12-13", time: "08:00", taken: false, snoozedUntil: until }];
+  assert.equal(plan({ events: ev("08:10"), nowMinutes: 9 * 60 }).length, 0,
+    "09:00 is only 50 min past the snoozed time: no family alert yet");
+  assert.equal(plan({ events: ev("08:10"), nowMinutes: 9 * 60 + 10 }).length, 1,
+    "grace expires 60 min after the snoozed time");
+  assert.equal(plan({ events: ev("23:59"), nowMinutes: 9 * 60 + 59 }).length, 0,
+    "forged far-future snooze is capped: still silent at dose+119");
+  assert.equal(plan({ events: ev("23:59"), nowMinutes: 10 * 60 }).length, 1,
+    "cap dose+60 + grace 60: alert fires, snooze cannot bury a dose");
+  assert.equal(effectiveDueMinutes("08:00", "07:00"), 480, "snooze before dose is ignored");
+  assert.equal(effectiveDueMinutes("08:00", "garbage"), 480);
+  assert.equal(effectiveDueMinutes("08:00", "08:10"), 490);
+});
+scenario("patient push reminder moves to the snoozed time with its own dedupe key", () => {
+  const base = { meds: [med()], date: "2026-12-13", lastSent: {} };
+  const ev = [{ medId: "m1", date: "2026-12-13", time: "08:00", taken: false, snoozedUntil: "08:10" }];
+  assert.equal(planDoseReminders({ ...base, events: ev, nowMinutes: 8 * 60 }).length, 0,
+    "no push at the original time once snoozed");
+  const due = planDoseReminders({ ...base, events: ev, nowMinutes: 8 * 60 + 10 });
+  assert.equal(due.length, 1, "push again at the snoozed time");
+  assert.equal(due[0].key, "2026-12-13|m1|08:00|snooze08:10");
+  assert.equal(planDoseReminders({ ...base, events: ev, nowMinutes: 8 * 60 + 10,
+    lastSent: { "2026-12-13|m1|08:00": "t" } }).length, 1,
+    "original reminder already sent does not block the snoozed one");
+  assert.equal(planDoseReminders({ ...base, events: ev, nowMinutes: 8 * 60 + 10,
+    lastSent: { "2026-12-13|m1|08:00|snooze08:10": "t" } }).length, 0, "snoozed reminder deduped");
+});
+scenario("validateState: snooze + ingredient contract, old clients still pass", () => {
+  const ev = (over) => [{ date: "2026-12-28", medId: "m1", time: "08:00", ...over }];
+  assert.equal(validateState([med({ ingredient: "amlodipine" })], ev({ taken: false, snoozedUntil: "08:10" })), null);
+  assert.equal(validateState([med()], ev({ taken: false, snoozedUntil: null })), null);
+  assert.match(validateState([], ev({ taken: false, snoozedUntil: "soon" })), /snoozedUntil/);
+  assert.match(validateState([], ev({ taken: true, snoozedUntil: "08:10" })), /snoozed/);
+  assert.match(validateState([], ev({ taken: false, skipped: true, skipReason: "out", snoozedUntil: "08:10" })), /snoozed/);
+  assert.match(validateState([med({ ingredient: 42 })], []), /ingredient/);
+  assert.match(validateState([med({ ingredient: "x".repeat(61) })], []), /ingredient/);
+});
+
+scenario("validateChanges: change-log contract, old clients still pass", () => {
+  assert.equal(validateChanges(undefined), null, "older client omits changes: preserved server-side");
+  assert.equal(validateChanges([]), null);
+  assert.equal(validateChanges([
+    { date: "2026-12-31", time: "09:05", kind: "changed", name: "二甲双胍",
+      details: [{ field: "dose", from: "1片 · 250毫克", to: "1片 · 500毫克" }] },
+    { date: "2026-12-31", kind: "paused", name: "X", until: "2027-01-03" },
+  ]), null);
+  assert.match(validateChanges("nope"), /changes/);
+  assert.match(validateChanges(Array.from({ length: 21 }, () =>
+    ({ date: "2026-12-31", kind: "added", name: "X" }))), /at most 20/);
+  assert.match(validateChanges([{ date: "2026-02-30", kind: "added", name: "X" }]), /known kind/);
+  assert.match(validateChanges([{ date: "2026-12-31", kind: "teleported", name: "X" }]), /known kind/);
+  assert.match(validateChanges([{ date: "2026-12-31", kind: "added", name: "" }]), /known kind/);
+  assert.match(validateChanges([{ date: "2026-12-31", kind: "added", name: "X", time: "25:99" }]), /time/);
+  assert.match(validateChanges([{ date: "2026-12-31", kind: "paused", name: "X", until: "soon" }]), /until/);
+  assert.match(validateChanges([{ date: "2026-12-31", kind: "changed", name: "X",
+    details: [{ field: "stock", from: "1", to: "2" }] }]), /detail/);
+  assert.match(validateChanges([{ date: "2026-12-31", kind: "changed", name: "X",
+    details: [{ field: "dose", from: "x".repeat(81), to: "y" }] }]), /detail/);
+});
+
+console.log(`\nAll ${passed} MediDay backend scenarios passed (missed-dose, escalation, quiet hours, dedupe, refill crossing, skip/pause, snooze, ingredient, change log, settings, messages).`);

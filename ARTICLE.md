@@ -73,7 +73,7 @@ wait until morning. MediDay also counts pills: ticking a dose decrements
 the stock, the card warns "3 left · about 3 days left" in large type, and
 when stock crosses the refill threshold the family gets a single "time to
 refill" push — re-armed only after a restock, so it never repeats daily.
-The alert logic is covered by 39 automated scenarios (grace timing,
+The alert logic is covered by 43 automated scenarios (grace timing,
 escalation, quiet-hours wrap-around, deduplication, refill crossings,
 skipped and paused doses never alerting, Chinese and English message
 text), all passing.
@@ -188,6 +188,35 @@ become takeover: the person decides, MediDay records it clearly, and
 the wording always points back to the doctor or pharmacist when
 there is any doubt. The demo shows it too — Margaret's week includes
 one dose skipped on purpose, recorded with its reason.
+
+Two smaller guards came from watching neighbouring entries and from
+real kitchens. First, the same ingredient under two brands: a person
+can copy the main ingredient from the bottle into an optional field,
+and if that ingredient — or the new medicine's name — already sits on
+the list inside another bottle, MediDay warns once before saving,
+because that is exactly how a double dose happens with two different
+boxes. MediDay never guesses what is inside a medicine; it only
+compares what was copied from the labels, and the person always
+decides. Second, "remind me in 10 minutes": hands full, mid-meal,
+visitors at the door — a due dose can be snoozed, and the reminder
+genuinely comes back. Voice, push and the family overdue clock all
+run from the snoozed time, family sees "remind again at 8:10" instead
+of a worrying overdue dose, and snoozing is capped at an hour after
+the dose time, on the device and again on the server, so a snooze can
+delay a reminder but never quietly bury a dose.
+
+The latest round answers a quieter family question: "the list changed —
+was that the doctor, or a mis-tap?" Every addition, edit, pause, resume
+and removal is now written into a plain-words change log with the old
+and new values and the date and time — "Dose: 1 tablet · 250 mg →
+1 tablet · 500 mg" — visible to the person and in the family live and
+snapshot views. Nothing changes silently; pill stock is deliberately
+not logged, because it moves with every tick and would bury the real
+changes. The same round turns the low-stock and expiry warnings into
+one copyable pharmacy list — out of stock first, then expired, running
+low with the days left, expiring soon — to send to family or take to
+the pharmacy. It never says how much to buy, and expiry lines always
+say "ask the pharmacist".
 
 ## What it costs to run
 

@@ -82,6 +82,9 @@
 
 <div id="stock-banner" class="banner banner-stock no-print" role="alert" hidden>
   <p id="stock-banner-text"></p>
+  <div class="panel-actions">
+    <button id="btn-pharmacy" class="btn btn-primary" type="button" data-i18n="pharmacyBtn">Copy pharmacy list</button>
+  </div>
 </div>
 
 <div id="paused-banner" class="banner banner-paused no-print" role="status" hidden>
@@ -299,6 +302,12 @@
     </div>
   </section>
 
+  <section id="changes" class="panel no-print" aria-labelledby="changes-heading" hidden>
+    <h2 id="changes-heading" class="section-title" data-i18n="changesTitle">What changed on the medicine list</h2>
+    <p class="panel-lead" data-i18n="changesLead">Every addition, change, pause and removal is written here in plain words — so family can check what changed, and when. Nothing changes silently.</p>
+    <ul id="changes-list" class="cabinet changes-list"></ul>
+  </section>
+
   <section class="manage no-print" aria-labelledby="manage-heading">
     <h2 id="manage-heading" class="section-title" data-i18n="cabinetTitle">Medicine cabinet</h2>
     <ul id="cabinet" class="cabinet"></ul>
@@ -336,6 +345,10 @@
     <label><span data-i18n="medName">Medicine name</span>
       <input id="f-name" required maxlength="60" autocomplete="off" placeholder="e.g. Amlodipine" data-i18n-ph="medNamePh">
     </label>
+    <label><span data-i18n="ingredientLabel">Main ingredient (generic name)</span> <span class="optional" data-i18n="optional">(optional)</span>
+      <input id="f-ingredient" maxlength="60" autocomplete="off" placeholder="e.g. amlodipine" data-i18n-ph="ingredientPh" aria-describedby="ingredient-hint">
+    </label>
+    <p class="privacy-line" id="ingredient-hint" data-i18n="ingredientHint">Optional — copy it from the bottle. Two brands can hide the same ingredient; MediDay warns you if this one is already on the list under another name. If you're unsure, ask a pharmacist.</p>
     <label><span data-i18n="doseLabel">Dose</span>
       <input id="f-dose" maxlength="40" autocomplete="off" placeholder="e.g. 1 tablet · 5 mg" data-i18n-ph="dosePh">
     </label>

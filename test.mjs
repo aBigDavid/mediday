@@ -22,6 +22,7 @@ const state = {
   meds: [{ id: "a1", name: "氨氯地平", dose: "1片 · 5mg", note: "饭后吃", color: "#1d4ed8", times: ["08:00", "21:30"], stock: 5, refillAt: 7 }],
   taken: { [`${todayKey()}|a1|08:00`]: true, "2020-01-01|a1|08:00": true },
   skipped: { [`${todayKey()}|a1|21:30`]: "unwell", "2020-01-01|a1|21:30": "out" },
+  snoozed: { [`${todayKey()}|a1|08:00`]: "08:10", "2020-01-01|a1|08:00": "08:10" },
 };
 const code = encodeShare(state);
 assert(/^[A-Za-z0-9_-]+$/.test(code), "share code must be URL-safe");
@@ -34,6 +35,8 @@ assert.equal(back.meds[0].refillAt, 7);
 assert.equal(Object.keys(back.taken).length, 1, "only today's ticks travel in the link");
 assert.deepEqual(back.skipped, { [`${todayKey()}|a1|21:30`]: "unwell" },
   "today's skip + reason travel in the snapshot link, older skips do not");
+assert.deepEqual(back.snoozed, { [`${todayKey()}|a1|08:00`]: "08:10" },
+  "today's snooze travels in the snapshot link, older snoozes do not");
 assert.throws(() => decodeShare("!!!not-base64!!!"), undefined, "garbage link rejected");
 console.log("✓ share link round-trip (UTF-8, URL-safe, today-only ticks)");
 
@@ -56,14 +59,17 @@ const sanitizeSkipped = new Function("normalizeSkipReason", `${grab("sanitizeSki
 const computeReport = new Function("dayKey", "todayKey", "normalizeExpiry", "isPaused", "normalizeSkipReason",
   `${grab("computeReport")}; return computeReport;`)(dayKey, todayKey, normalizeExpiry, isPaused, normalizeSkipReason);
 const normalizeTakenAt = new Function(`${grab("normalizeTakenAt")}; return normalizeTakenAt;`)();
-const eventsFromTaken = new Function("normalizeTakenAt", "normalizeSkipReason", `${grab("eventsFromTaken")}; return eventsFromTaken;`)(normalizeTakenAt, normalizeSkipReason);
+const normalizeSnooze = new Function(`${grab("normalizeSnooze")}; return normalizeSnooze;`)();
+const eventsFromTaken = new Function("normalizeTakenAt", "normalizeSkipReason", "normalizeSnooze", `${grab("eventsFromTaken")}; return eventsFromTaken;`)(normalizeTakenAt, normalizeSkipReason, normalizeSnooze);
+const snoozedFromEvents = new Function("normalizeSnooze", `${grab("snoozedFromEvents")}; return snoozedFromEvents;`)(normalizeSnooze);
 const skippedFromEvents = new Function("normalizeSkipReason", `${grab("skippedFromEvents")}; return skippedFromEvents;`)(normalizeSkipReason);
 const takenAtFromEvents = new Function("normalizeTakenAt", `${grab("takenAtFromEvents")}; return takenAtFromEvents;`)(normalizeTakenAt);
 const takenFromEvents = new Function(`${grab("takenFromEvents")}; return takenFromEvents;`)();
 const normalizeStock = new Function(`${grab("normalizeStock")}; return normalizeStock;`)();
 const refillThreshold = new Function("normalizeStock", `${grab("refillThreshold")}; return refillThreshold;`)(normalizeStock);
-const sanitizeMeds = new Function("COLORS", "normalizeStock", "refillThreshold", "normalizeExpiry",
-  `${grab("sanitizeMeds")}; return sanitizeMeds;`)(COLORS, normalizeStock, refillThreshold, normalizeExpiry);
+const normalizeIngredient = new Function(`${grab("normalizeIngredient")}; return normalizeIngredient;`)();
+const sanitizeMeds = new Function("COLORS", "normalizeStock", "refillThreshold", "normalizeExpiry", "normalizeIngredient",
+  `${grab("sanitizeMeds")}; return sanitizeMeds;`)(COLORS, normalizeStock, refillThreshold, normalizeExpiry, normalizeIngredient);
 const I18N = new Function(`${src.match(/const I18N = \{[\s\S]*?\n\};/)[0]}; return I18N;`)();
 const translate = new Function(`${grab("translate")}; return translate;`)();
 const confidenceText = new Function("I18N", "translate", `${grab("confidenceText")}; return confidenceText;`)(I18N, translate);
@@ -228,6 +234,20 @@ assert.equal(normalizeMedName(" Amlodipine 5mg "), "amlodipine5mg");
 assert.equal(findDuplicateMed([{ id: "1", name: "Amlodipine" }], " amlodipine ").id, "1");
 assert.equal(findDuplicateMed([{ id: "1", name: "氨氯地平" }], "氨氯地平片"), null, "different name is not a duplicate");
 assert.equal(findDuplicateMed([{ id: "1", name: "Amlodipine" }], "Amlodipine", "1"), null, "editing itself is not a duplicate");
+// duplicate-ingredient guard: same ingredient under another brand, both directions
+const findIngredientClash = new Function("normalizeMedName", "normalizeIngredient",
+  `${grab("findIngredientClash")}; return findIngredientClash;`)(normalizeMedName, normalizeIngredient);
+const cabinet = [{ id: "1", name: "Norvasc", ingredient: "amlodipine" }, { id: "2", name: "Metformin" }];
+assert.equal(findIngredientClash(cabinet, "络活喜", " Amlodipine ").id, "1", "same ingredient, different brand");
+assert.equal(findIngredientClash(cabinet, "Amlodipine", "").id, "1", "new name matches existing ingredient");
+assert.equal(findIngredientClash(cabinet, "BrandX", "metformin").id, "2", "new ingredient matches existing name");
+assert.equal(findIngredientClash(cabinet, "Aspirin", "aspirin"), null, "no clash, no warning");
+assert.equal(findIngredientClash(cabinet, "Norvasc", "amlodipine", "1"), null, "editing itself is not a clash");
+assert.equal(findIngredientClash(cabinet, "络活喜", "氨氯地平"), null, "different language spelling is not guessed at");
+assert.equal(normalizeIngredient("  amlodipine  "), "amlodipine");
+assert.equal(normalizeIngredient(42), "");
+assert.equal(sanitizeMeds([{ id: "i1", name: "Norvasc", times: ["08:00"], ingredient: " amlodipine " }])[0].ingredient, "amlodipine");
+assert.equal(sanitizeMeds([{ id: "i2", name: "X", times: ["08:00"], ingredient: 42 }])[0].ingredient, undefined);
 const miss = (date, name, time) => ({ date, med: { name }, time });
 assert.equal(missPattern([miss("2026-12-20", "A", "08:00"), miss("2026-12-21", "A", "08:00")]), null, "2 misses is not a pattern");
 assert.deepEqual(
@@ -244,7 +264,7 @@ const evAt = eventsFromTaken({ "2026-12-22|a1|08:00": true }, "", { "2026-12-22|
 assert.equal(evAt[0].takenAt, "08:03", "taken-at travels in sync events");
 assert.deepEqual(takenAtFromEvents(evAt), { "2026-12-22|a1|08:00": "08:03" });
 assert.deepEqual(takenAtFromEvents([{ date: "2026-12-22", medId: "a1", time: "08:00", takenAt: "99:99" }]), {}, "garbage taken-at dropped");
-console.log("✓ safety checks (taken-at, early-dose guard, duplicate med, miss pattern)");
+console.log("✓ safety checks (taken-at, early-dose guard, duplicate med + ingredient, miss pattern)");
 
 const voicePhrase = new Function(`${grab("voicePhrase")}; return voicePhrase;`)();
 const matchVoiceCommand = new Function(`${grab("matchVoiceCommand")}; return matchVoiceCommand;`)();
@@ -269,6 +289,10 @@ assert.equal(announcementDue(480, 490, 2, 485), true, "repeat at +10");
 assert.equal(announcementDue(480, 495, 3, 490), false, "stops after 3");
 assert.equal(announcementDue(480, 530, 0, null), true, "opened late, within the hour");
 assert.equal(announcementDue(480, 541, 0, null), false, "no nagging after an hour");
+assert.equal(announcementDue(480, 485, 0, null, 490), false, "snoozed: silent until the snoozed time");
+assert.equal(announcementDue(480, 490, 0, null, 490), true, "snoozed: speaks again at the snoozed time");
+assert.equal(pickVoiceDose([{ taken: false, snoozeActive: true }, { taken: false, id: 4 }]).id, 4,
+  "voice check-off never ticks a snoozed dose");
 assert.deepEqual([0, 1, 2, 3].map(nextTextSize), [1, 2, 0, 1], "text size cycles 3 tiers");
 console.log("✓ voice phrase/command/pick, announcement repeat pattern, text-size cycle");
 
@@ -353,6 +377,36 @@ assert.equal(resumedRep.due, 5, "after resume the med counts again (7 days - 2 p
 assert.equal(resumedRep.pct, 100);
 console.log("✓ skip/pause (reasons, window boundaries, report exclusion, sync round-trip)");
 
+// 2c0. Snooze: 10-minute remind-again, capped at dose+60, sync round-trip.
+const SNOOZE_MINUTES = new Function(`${src.match(/const SNOOZE_MINUTES = \d+;/)[0]}; return SNOOZE_MINUTES;`)();
+const SNOOZE_MAX_AFTER_DOSE = new Function(`${src.match(/const SNOOZE_MAX_AFTER_DOSE = \d+;/)[0]}; return SNOOZE_MAX_AFTER_DOSE;`)();
+const snoozeTarget = new Function("SNOOZE_MINUTES", "SNOOZE_MAX_AFTER_DOSE",
+  `${grab("snoozeTarget")}; return snoozeTarget;`)(SNOOZE_MINUTES, SNOOZE_MAX_AFTER_DOSE);
+const sanitizeSnoozed = new Function("normalizeSnooze", `${grab("sanitizeSnoozed")}; return sanitizeSnoozed;`)(normalizeSnooze);
+const at = (h, m) => new Date(2026, 11, 28, h, m);
+assert.equal(snoozeTarget("08:00", at(8, 0)), "08:10", "due now: remind in 10 minutes");
+assert.equal(snoozeTarget("08:00", at(8, 45)), "08:55");
+assert.equal(snoozeTarget("08:00", at(8, 55)), "09:00", "capped at dose+60, never beyond");
+assert.equal(snoozeTarget("08:00", at(9, 0)), null, "at the cap: no more snoozing, dose cannot be buried");
+assert.equal(snoozeTarget("08:00", at(7, 59)), null, "not due yet: nothing to snooze");
+assert.equal(snoozeTarget("23:30", at(23, 55)), "23:59", "never rolls past midnight");
+assert.equal(normalizeSnooze("08:10"), "08:10");
+assert.equal(normalizeSnooze("24:10"), null);
+assert.deepEqual(sanitizeSnoozed({ "2026-12-28|a|08:00": "08:10", "2026-12-28|b|08:00": "soon", junk: "08:10" }),
+  { "2026-12-28|a|08:00": "08:10" }, "only dated keys with real times survive");
+const snoozeEvents = eventsFromTaken(
+  { "2026-12-28|a|08:00": true }, "", {}, { "2026-12-28|b|08:00": "out" },
+  { "2026-12-28|c|08:00": "08:10", "2026-12-28|a|08:00": "08:10", "2026-12-28|b|08:00": "08:10", "2026-12-28|d|08:00": "garbage" });
+assert.deepEqual(snoozeEvents, [
+  { date: "2026-12-28", medId: "a", time: "08:00", taken: true },
+  { date: "2026-12-28", medId: "b", time: "08:00", taken: false, skipped: true, skipReason: "out" },
+  { date: "2026-12-28", medId: "c", time: "08:00", taken: false, snoozedUntil: "08:10" },
+], "snooze syncs as its own event; taken/skipped win; garbage never syncs");
+assert.deepEqual(snoozedFromEvents(snoozeEvents), { "2026-12-28|c|08:00": "08:10" });
+assert.deepEqual(takenFromEvents(snoozeEvents), { "2026-12-28|a|08:00": true },
+  "snoozed event is never read back as taken");
+console.log("✓ snooze (10-minute remind-again, dose+60 cap, sync round-trip)");
+
 // 2c. Family-link QR code: known-answer matrix (verified 2026-12-16 by
 // decoding the rendered matrix with zxing-cpp: family URL, plain URL,
 // UTF-8 text, 150-byte and 213-byte payloads all read back exactly),
@@ -378,6 +432,79 @@ assert(svg.includes('role="img"') && svg.includes("&quot;family&quot;"),
   "QR SVG is labelled and escapes the label");
 assert.equal(qrSvg("z".repeat(214), "x"), "", "oversized text renders no QR");
 console.log("✓ family-link QR (decoder-verified matrix, capacity, SVG label)");
+
+// 2e. Change log + pharmacy list: plain-words diff family can check,
+// and the copyable refill/expiry list (never says how much to buy).
+const CHANGE_KINDS = new Function(`${src.match(/const CHANGE_KINDS = \[[^\]]*\];/)[0]}; return CHANGE_KINDS;`)();
+const CHANGE_FIELDS = new Function(`${src.match(/const CHANGE_FIELDS = \[[^\]]*\];/)[0]}; return CHANGE_FIELDS;`)();
+const CHANGES_MAX = new Function(`${src.match(/const CHANGES_MAX = \d+;/)[0]}; return CHANGES_MAX;`)();
+const diffMed = new Function("CHANGE_FIELDS", "normalizeIngredient", "normalizeExpiry",
+  `${grab("diffMed")}; return diffMed;`)(CHANGE_FIELDS, normalizeIngredient, normalizeExpiry);
+const sanitizeChanges = new Function("CHANGE_KINDS", "CHANGE_FIELDS", "CHANGES_MAX", "normalizeExpiry", "normalizeTakenAt",
+  `${grab("sanitizeChanges")}; return sanitizeChanges;`)(CHANGE_KINDS, CHANGE_FIELDS, CHANGES_MAX, normalizeExpiry, normalizeTakenAt);
+const makeChange = new Function(`${grab("makeChange")}; return makeChange;`)();
+const appendChange = new Function("sanitizeChanges", `${grab("appendChange")}; return appendChange;`)(sanitizeChanges);
+const baseMed = { name: "Metformin", dose: "1 tablet · 250 mg", times: ["08:00"], note: "", ingredient: "metformin", stock: 20, refillAt: 7 };
+assert.deepEqual(diffMed(baseMed, { ...baseMed }), [], "no edit, no log entry");
+assert.deepEqual(diffMed(baseMed, { ...baseMed, stock: 19 }), [], "stock moves with ticks, never logged");
+assert.deepEqual(diffMed(baseMed, { ...baseMed, dose: "1 tablet · 500 mg", times: ["18:00", "08:00"] }),
+  [{ field: "dose", from: "1 tablet · 250 mg", to: "1 tablet · 500 mg" },
+   { field: "times", from: "08:00", to: "08:00, 18:00" }],
+  "dose and times diff in plain values, times sorted");
+assert.deepEqual(diffMed(baseMed, { ...baseMed, note: "Take with food", expires: "2027-05-01" }).map((d) => d.field),
+  ["note", "expires"], "new note/expiry recorded from empty");
+const entry = makeChange("changed", "Metformin", { details: diffMed(baseMed, { ...baseMed, dose: "2 tablets" }) },
+  new Date(2026, 11, 31, 9, 5));
+assert.deepEqual(entry, { date: "2026-12-31", time: "09:05", kind: "changed", name: "Metformin",
+  details: [{ field: "dose", from: "1 tablet · 250 mg", to: "2 tablets" }] });
+assert.deepEqual(sanitizeChanges([
+  entry,
+  { date: "2026-02-30", kind: "added", name: "Bad date" },
+  { date: "2026-12-30", kind: "teleported", name: "Bad kind" },
+  { date: "2026-12-30", kind: "paused", name: "X", until: "2027-01-03", time: "25:99",
+    details: [{ field: "stock", from: "1", to: "2" }, { field: "dose", from: "a", to: "b" }] },
+  "garbage", null,
+]), [entry, { date: "2026-12-30", kind: "paused", name: "X", until: "2027-01-03",
+  details: [{ field: "dose", from: "a", to: "b" }] }],
+  "sanitize drops bad dates/kinds/fields, keeps known entries");
+let log = [];
+for (let i = 0; i < 25; i++) log = appendChange(log, makeChange("added", `Med${i}`, {}, new Date(2026, 11, 31)));
+assert.equal(log.length, CHANGES_MAX, "change log capped");
+assert.equal(log[log.length - 1].name, "Med24", "newest entries kept");
+assert.equal(demoState(new Date(), "en").changes.length, 2, "demo shows the change log");
+assert.equal(decodeShare(encodeShare({ person: "M", meds: [], taken: {}, takenAt: {}, skipped: {}, snoozed: {}, changes: [entry] })).changes[0].kind,
+  "changed", "change log travels in the snapshot link");
+
+const stockDaysLeft = new Function("normalizeStock", `${grab("stockDaysLeft")}; return stockDaysLeft;`)(normalizeStock);
+const pharmacyItems = new Function("normalizeStock", "isLowStock", "stockDaysLeft", "expiryStatus",
+  `${grab("pharmacyItems")}; return pharmacyItems;`)(normalizeStock, isLowStock, stockDaysLeft, expiryStatus);
+const pharmacyListText = new Function("I18N", "translate", "pharmacyItems", "normalizeMedName",
+  `${grab("pharmacyListText")}; return pharmacyListText;`)(I18N, translate, pharmacyItems, normalizeMedName);
+const pharmNow = new Date(2026, 11, 31, 10, 0);
+const pharmMeds = [
+  { name: "Fine", dose: "1 tablet", times: ["08:00"], stock: 30, refillAt: 7 },
+  { name: "SoonExpiry", dose: "1 drop", times: ["08:00"], expires: "2027-01-18" },
+  { name: "Low", dose: "1 tablet · 20 mg", ingredient: "atorvastatin", times: ["21:30"], stock: 3, refillAt: 7 },
+  { name: "Expired", dose: "1 capsule", times: ["08:00"], expires: "2026-12-01" },
+  { name: "Out", dose: "1 tablet", times: ["08:00", "18:00"], stock: 0, refillAt: 7 },
+  { name: "Untracked", dose: "", times: ["08:00"] },
+];
+assert.deepEqual(pharmacyItems(pharmMeds, pharmNow).map((i) => i.med.name),
+  ["Out", "Expired", "Low", "SoonExpiry"],
+  "pharmacy list: out first, then expired, low, expiring; fine/untracked excluded");
+const pharmText = pharmacyListText(pharmMeds, "Margaret", pharmNow, "en");
+assert.match(pharmText, /Margaret's pharmacy list — 2026-12-31/);
+assert.match(pharmText, /- Out \(1 tablet\) — none left/);
+assert.match(pharmText, /- Low \(1 tablet · 20 mg\) \[atorvastatin\] — only 3 left, about 3 days/);
+assert.match(pharmText, /expires in 18 days \(2027-01-18\) — ask the pharmacist/);
+assert.match(pharmText, /not medical advice/);
+assert(!/Fine|Untracked/.test(pharmText), "only medicines needing attention are listed");
+const pharmZh = pharmacyListText(pharmMeds, "王奶奶", pharmNow, "zh");
+assert.match(pharmZh, /王奶奶的药房清单/);
+assert.match(pharmZh, /只剩3片，约够3天/);
+assert.equal(pharmacyItems(demoState(pharmNow, "en").meds, pharmNow).length, 2,
+  "demo pharmacy list has the low-stock and expiring medicines");
+console.log("✓ change log (plain-words diff, capped, sanitised) + pharmacy list (urgency order, en/zh)");
 
 // 2d. Accessibility, measured from the stylesheet itself: WCAG contrast
 // of every text colour pair, base type size, focus outline, tap targets.
@@ -431,7 +558,8 @@ try {
     "family-alerts", "alert-settings", "voice-banner", "stock-banner", "tour-overlay",
     "btn-guided-tour", "f-stock", "btn-voice-check", "data-i18n",
     "sync-qr", "share-qr", "print-qr", "f-expires", "offline-banner",
-    "skip-dialog", "paused-banner", "f-pause-until", "pause-fieldset"])
+    "skip-dialog", "paused-banner", "f-pause-until", "pause-fieldset", "f-ingredient",
+    "changes-list", "btn-pharmacy"])
     assert(html.includes(needle), `index.html missing ${needle}`);
   console.log("✓ build + HTTP smoke test (shell, PWA assets, sample label)");
 } finally {

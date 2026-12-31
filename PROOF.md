@@ -155,3 +155,109 @@ AWS CLI 2.43.7; sign-in via `aws login --remote` approved by account owner.
   Owner decision: wait for the 2027-01-01 automatic quota reset, no
   paid upgrade. This round (and the 2026-12-22 round) deploy after
   the reset; the Builder Center post is not touched until then.
+
+## 2026-12-28 optimisation round (local only; production deploy pending 2027-01-01)
+
+- Competitor scan of Builder Center (latest 90 cards; #60 was modified
+  2026-12-26 and #90 published/modified 2026-12-24, so the window
+  covers 2026-12-25 onwards under newest-first ordering; key projects
+  opened to verify dates): **PillsRead** (published/modified
+  2026-12-25) is the first second medication-related entry — photo
+  medicine reader, duplicate-salt guard, family cabinet, expiry
+  warnings, nearby open pharmacy finder. It is not a large-print
+  elderly dose reminder, so MediDay's positioning is still not
+  directly copied, but duplicate-ingredient protection is now a
+  visible bar. Also new: Stand Relieved (2026-12-28, care rota with
+  confirmed handover), Hang Up (scam-call rehearsal), Warm Route
+  Seoul, LeftOut, On Paper, Still Cold, Subtitle Life. Known updates:
+  ScribeSync modified 2026-12-27, Bol and Access Rehearsal 2026-12-25.
+  Detail in competitors.md.
+- Borrowed and built locally: (1) **duplicate-ingredient guard**
+  (PillsRead's duplicate-salt idea, honest version): optional
+  main-ingredient field copied from the bottle; saving warns once if
+  the new ingredient or name already appears on the list as another
+  medicine's ingredient or name (both directions, normalised incl.
+  Chinese; editing itself never clashes; a different-language
+  spelling is not guessed at). Ingredient shows on the dose card and
+  cabinet when it differs from the name; server `validateState`
+  accepts only a short string. MediDay never infers ingredients.
+  (2) **"Remind me in 10 minutes" snooze** (own shortboard: the voice
+  banner's "Remind me later" used to silence the dose for good):
+  snooze from the dose card or the voice banner; voice repeats reset
+  and speak again at the snoozed time, the patient push moves to the
+  snoozed time with its own dedupe key, the family overdue clock and
+  missed-dose grace run from the snoozed time, family/snapshot views
+  show "remind again at HH:MM", one tap cancels. Capped at dose+60
+  minutes on the client (`snoozeTarget`) and re-capped on the server
+  (`effectiveDueMinutes`), so a snooze — even a forged one — cannot
+  bury a dose. Sync: snoozed travels as a `taken:false,
+  snoozedUntil` event through state sync, snapshot link and the
+  checkoff endpoint; taken/skipped win over snooze everywhere.
+- `npm test` green (incl. new snooze section: target/cap/midnight
+  boundaries, sanitize, sync round-trip; ingredient clash both
+  directions; i18n 322 keys en+zh) and `npm run test:backend`
+  **42/42** (39 previous + 3 snooze/ingredient scenarios: family
+  clock from snoozed time with cap, push moves with its own dedupe
+  key, state validation). Local HTTP smoke in `npm test` served the
+  new build (incl. `f-ingredient`).
+- **Production deploy pending 2027-01-01** (unchanged): database free
+  quota exhausted, backend paused, live site 200 on the previous
+  build, health `db:false`. The 12-22, 12-25 and this round deploy
+  together after the reset; Builder Center post untouched until then.
+- GitHub push of this round (9 files: app.js, index.html,
+  server/alerts.mjs, server/index.mjs, test.mjs, test-backend.mjs,
+  README.md, ARTICLE.md, PROOF.md) was attempted three times on
+  2026-12-28 via the GitHub connector snapshot push; each attempt was
+  interrupted by a service restart and the remote head was verified
+  unchanged (02eacd6) after each attempt — nothing was pushed, no
+  partial commit. Retry the same snapshot push next round (remote
+  head still equals the last sync record, so no divergence).
+
+## 2026-12-31 optimisation round (local only; production deploy pending 2027-01-01)
+
+- Competitor scan: Builder Center gallery, newest 120 cards (back to
+  ~2026-12-26, so covering everything since the 12-28 round; detail
+  pages checked for the relevant ones, dates are relative-time
+  conversions). New/updated relevant: **MedThread** (~12-28/29,
+  social-good: caregiver medication timeline, AI extraction +
+  deterministic schedule/conflict logic, old-vs-new regimen diff,
+  caregiver confirm/reject, print/.ics, explicitly "not a reminder"),
+  **MedEcho** (~12-30 update: original label one tap away),
+  **Discharge Companion** (~12-30 update: discharge letters in plain
+  English, abbreviation expansion), **RecallCheck** (~12-30 update),
+  Tactile Proof, "Haan beta, kar li", ER Match, AccessTwin Home.
+  PillsRead/Plainlab/Kavach/Melton Quest/Lichtpuntje/Sooner did not
+  appear in the newest 120 — no update since ~12-26 in that window.
+  Still no second large-print elderly medication-reminder app in the
+  scanned range; closest are MedThread/MedEcho/Discharge Companion,
+  none of which is a reminder for the older person themselves.
+  Detail in competitors.md.
+- Borrowed and built locally: (1) **plain-words change log** (from
+  MedThread's regimen diff + caregiver check): every addition, edit,
+  pause, resume and removal is recorded with old → new values
+  (name/dose/times/note/ingredient/expiry), date and time, newest 20,
+  shown on the person's page and in the family live + snapshot views,
+  so family can check a change was the doctor's, not a mis-tap. Stock
+  is deliberately not logged. Sync: `changes` rides in state sync
+  (server `validateChanges` contract; older clients omitting it keep
+  the stored log, like settings) and in the snapshot link. Demo seed
+  shows two entries. (2) **Copy pharmacy list** (PillsRead's pharmacy
+  direction + MedThread's export idea): the low-stock/expiry banner
+  gains one button copying a plain list — out of stock first, then
+  expired, running low with days left, expiring soon, dose and
+  ingredient included — for family or the pharmacy counter. It never
+  says how much to buy; expiry lines say "ask the pharmacist".
+- `npm test` green (incl. new change-log/pharmacy section: diff
+  boundaries, stock never logged, cap 20, sanitize drops bad
+  kinds/dates/fields, pharmacy urgency order, en/zh list text, demo
+  entries; i18n 333 keys en+zh) and `npm run test:backend` **43/43**
+  (42 previous + validateChanges contract). Local HTTP smoke in
+  `npm test` served the new build (incl. `changes-list`,
+  `btn-pharmacy`).
+- **Production deploy pending 2027-01-01** (unchanged): live site 200
+  on the previous build, `/api/health` checked 2026-12-31 still
+  `db:false`. The 12-22, 12-25, 12-28 and this round deploy together
+  after the reset; Builder Center post untouched until then.
+- GitHub push retried this round, covering the unpushed 12-28 round
+  plus this round (remote head verified unchanged at 02eacd6 before
+  pushing, matching the sync record — no divergence).

@@ -56,8 +56,14 @@ doses were taken. No account, no password, nothing to install.
   already take it?" has a time for an answer. Ticking a dose more than
   90 minutes early asks once, in large type, before it counts — and
   adding a medicine that is already on the list warns once, because a
-  duplicated entry is how a double dose happens. Both checks warn and
-  let the person decide; they never block and never give medical advice.
+  duplicated entry is how a double dose happens. The same guard covers
+  the **main ingredient** copied from the bottle (optional field): two
+  brands can hide the same ingredient, so if the new ingredient — or
+  the new name — already appears on the list under another bottle,
+  MediDay warns once before saving. MediDay never guesses what is
+  inside a medicine; the ingredient is what the person copied from
+  the label. All checks warn and let the person decide; they never
+  block and never give medical advice.
   The weekly report also names the miss pattern when there is one
   (same medicine, same time of day, or same weekday — at least 3 misses
   and 60% in one cluster), instead of only reporting a percentage.
@@ -78,6 +84,26 @@ doses were taken. No account, no password, nothing to install.
   weekly report. Both flows say "if you're unsure, ask your doctor or
   pharmacist" — MediDay records the person's decision, it never
   advises skipping or pausing. The demo includes one recorded skip.
+- **"Remind me in 10 minutes"**: a due dose that cannot be taken this
+  second can be snoozed from its card (or from the voice banner's
+  "Remind me later"). The reminder really comes back — voice repeats,
+  the push reminder and the family overdue clock all run from the
+  snoozed time, and family sees "remind again at 8:10" instead of a
+  worrying overdue dose. Snoozing is capped at 60 minutes after the
+  dose time (enforced on the client and again on the server), so it
+  can delay a reminder but never quietly bury a dose.
+- **What changed, in plain words + a pharmacy list**: every addition,
+  edit, pause, resume and removal is written into a change log with the
+  old and new values ("Dose: 1 tablet · 250 mg → 1 tablet · 500 mg",
+  with date and time), shown to the person and in the family live and
+  snapshot views — so family can check a change was the doctor's, not
+  a mis-tap. Nothing changes silently; pill stock is deliberately not
+  logged (it moves with every tick), and the log keeps the newest 20.
+  The low-stock/expiry banner also gains **Copy pharmacy list**: one
+  tap copies a plain list (out of stock first, then expired, running
+  low with days left, expiring soon — dose and ingredient included)
+  to send to family or take to the pharmacy. It never says how much
+  to buy; expiry lines always say "ask the pharmacist".
 - **Demo built in**: "Margaret" (王奶奶 in Chinese), five medicines and a week
   of history, so the whole product is explorable in ten seconds, plus a
   1-minute guided tour. Three text sizes, high contrast, keyboard and
@@ -90,9 +116,10 @@ layouts, rotation): after fixing the three parser bugs the test exposed,
 **20/20 parsed perfectly** (name, dose, times), median recognition latency
 **1.45s**. Family sync: a check-off is visible in the family view in about a
 second (median round-trip **0.96s**, 10 rounds). Missed-dose/refill alert
-logic: **39/39 automated scenarios pass** (`npm run test:backend` — grace,
+logic: **43/43 automated scenarios pass** (`npm run test:backend` — grace,
 escalation, quiet hours, dedupe, refill crossings, skip/pause never
-alerting or reminding, zh/en messages).
+alerting or reminding, snooze moving the reminder and the family
+clock with its dose+60 cap, zh/en messages).
 Accessibility is measured from the stylesheet in `npm test`: all six text
 colour pairs pass WCAG contrast ≥4.5:1 (body text 13.94:1, secondary
 6.61:1, white on the teal button 5.47:1), base type is 20px (24px in
@@ -109,7 +136,14 @@ Skip/pause logic is unit-tested the same way: reason-code validation on
 client and server, pause-window boundaries (day before / first day /
 last day / auto-resume day), report exclusion of skips and paused days,
 miss-pattern immunity to skips, and sync round-trips (a skipped event
-is never read back as taken). The family-link QR
+is never read back as taken). Snooze and the duplicate-ingredient
+guard are unit-tested at the boundaries too (snooze target at the cap
+minute, not-yet-due and midnight cases; ingredient clash in both
+directions, editing itself never clashes, a different-language
+spelling is not guessed at). The change log and pharmacy list are unit-tested too (diff of dose/
+times/note/expiry, stock never logged, log capped at 20, bad entries
+sanitised away, pharmacy urgency order out → expired → low → expiring,
+en/zh list text). The family-link QR
 matrix is pinned by a known-answer test after decoding six rendered codes
 (family URL, plain URL, Chinese text, 150- and 213-byte payloads) back to
 their exact text with zxing-cpp. Method and honest limitations in
@@ -142,7 +176,7 @@ AWS (`aws agent-toolkit add-skill --skill-name aws-amplify`); proof in
 ```bash
 npm start              # static site at http://localhost:8788
 npm test               # share-link, i18n parity, stock, voice, settings, HTTP smoke
-npm run test:backend   # 39 missed-dose/refill/skip/pause alert scenarios (pure logic)
+npm run test:backend   # 43 missed-dose/refill/skip/pause/snooze/change-log scenarios (pure logic)
 ```
 
 ## Deploy

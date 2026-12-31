@@ -26,6 +26,7 @@ import {
   planRefillAlerts,
   pruneDedupeKeys,
   refillMessage,
+  validateChanges,
   validateState,
 } from "./alerts.mjs";
 
@@ -120,6 +121,7 @@ function stateView(row) {
     // back as authoritative (it is ignored on write, recomputed on read).
     meds: meds.map((m) => ({ ...m, lowStock: isLowStock(m) })),
     events: Array.isArray(state.events) ? state.events : [],
+    changes: Array.isArray(state.changes) ? state.changes : [],
     person: typeof state.person === "string" ? state.person : "",
     settings: normalizeAlertSettings(state.settings),
     version: row.version,
@@ -164,28 +166,32 @@ async function putState(req, res) {
   const body = await readJson(req);
   const code = normCode(body.code);
   if (!validCode(code)) return fail(res, 400, "invalid code");
-  const problem = validateState(body.meds, body.events);
+  const problem = validateState(body.meds, body.events) || validateChanges(body.changes);
   if (problem) return fail(res, 400, problem);
 
   // Settings: store the normalized copy when the client sends them; when an
   // older client omits them, preserve what is already stored instead of
   // wiping the family's alert preferences on every sync.
-  let settings;
-  if (body.settings !== undefined) {
+  let settings, storedChanges;
+  if (body.settings !== undefined && body.changes !== undefined) {
     settings = normalizeAlertSettings(body.settings);
   } else {
     const { rows } = await query(
-      "select state->'settings' as settings from public.households where code = $1",
+      "select state->'settings' as settings, state->'changes' as changes from public.households where code = $1",
       [code],
     );
     if (!rows.length) return fail(res, 404, "unknown code");
-    settings = normalizeAlertSettings(rows[0].settings);
+    settings = body.settings !== undefined
+      ? normalizeAlertSettings(body.settings)
+      : normalizeAlertSettings(rows[0].settings);
+    storedChanges = Array.isArray(rows[0].changes) ? rows[0].changes : [];
   }
 
   const state = {
     // lowStock is a read-time computation; never persist a client's copy.
     meds: body.meds.map(({ lowStock, ...m }) => m),
     events: body.events,
+    changes: body.changes !== undefined ? body.changes : (storedChanges || []),
     person: typeof body.person === "string" ? body.person.slice(0, 80) : "",
     settings,
   };
@@ -245,6 +251,11 @@ async function checkoff(req, res) {
   const skipped = !taken && body.skipped === true;
   const skipReason = skipped ? normalizeSkipReason(body.skipReason) : null;
   if (skipped && !skipReason) return fail(res, 400, "skipReason must be a known reason code");
+  // Snooze: taken=false + snoozedUntil "HH:MM" (null clears it). The
+  // alert planner re-caps it at dose+60min, so it cannot bury a dose.
+  const snoozedUntil = !taken && !skipped && typeof body.snoozedUntil === "string" ? body.snoozedUntil : null;
+  if (snoozedUntil !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(snoozedUntil))
+    return fail(res, 400, "snoozedUntil must be an HH:MM time");
 
   const client = await (await pool()).connect();
   try {
@@ -265,6 +276,7 @@ async function checkoff(req, res) {
     if (taken && typeof body.takenAt === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(body.takenAt))
       event.takenAt = body.takenAt;
     if (skipped) { event.skipped = true; event.skipReason = skipReason; }
+    if (snoozedUntil) event.snoozedUntil = snoozedUntil;
     if (idx >= 0) events[idx] = event;
     else events.push(event);
     // Keep the log bounded: drop oldest beyond 2000.

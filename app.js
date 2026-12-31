@@ -141,6 +141,15 @@ const I18N = {
     earlyBtn: "Tap again if sure",
     earlyWarn: "⚠ {name} is not due until {time}. Check you have not already taken it — if you really took it early, tap again.",
     duplicateWarn: "⚠ You already have {name} on the list. Adding it twice can cause a double dose. If this is a different medicine, tap Save again.",
+    ingredientLabel: "Main ingredient (generic name)", ingredientPh: "e.g. amlodipine",
+    ingredientHint: "Optional — copy it from the bottle. Two brands can hide the same ingredient; MediDay warns you if this one is already on the list under another name. If you're unsure, ask a pharmacist.",
+    ingredientLine: "ingredient: {name}",
+    duplicateIngredientWarn: "⚠ {name} on your list already contains {ingredient}. Taking both can mean a double dose. If a doctor told you to take both, tap Save again — otherwise check with a pharmacist first.",
+    snoozeBtn: "Remind me in 10 minutes", snoozeCancelBtn: "Don't wait — remind me now",
+    snoozedLine: "remind again at {time}",
+    snoozeToast: "OK — I'll remind you again at {time}",
+    snoozeAria: "Remind me in 10 minutes: {name} at {time}",
+    unsnoozeToast: "Reminder is back on for {name}",
     skipThisDose: "Skip this one", skipDialogTitle: "Skip this dose?",
     skipDialogLead: "{name} · {time}. Pick a reason — family will see it was skipped on purpose, not missed. If you're unsure, ask your doctor or pharmacist.",
     reasonDoctor: "Doctor told me to skip", reasonUnwell: "Feeling unwell",
@@ -164,6 +173,22 @@ const I18N = {
     pausedItem: "{name} (until {date})",
     pauseToast: "{name} paused until {date} — it will come back on its own",
     resumeToast: "{name} resumed — back on today's list",
+    changesTitle: "What changed on the medicine list",
+    changesLead: "Every addition, change, pause and removal is written here in plain words — so family can check what changed, and when. Nothing changes silently.",
+    changeAdded: "{name} was added", changeChanged: "{name} was changed",
+    changeRemoved: "{name} was removed", changePaused: "{name} was paused until {date}",
+    changeResumed: "{name} was resumed",
+    changeFieldName: "Name", changeFieldDose: "Dose", changeFieldTimes: "Times",
+    changeFieldNote: "Note", changeFieldIngredient: "Main ingredient",
+    changeFieldExpires: "Expiry date", changeNone: "(none)",
+    pharmacyBtn: "Copy pharmacy list",
+    pharmacyTitle: "Pharmacy list — {date}",
+    pharmacyTitleNamed: "{name}'s pharmacy list — {date}",
+    pharmacyLow: "only {n} left, about {days} days",
+    pharmacyOut: "none left",
+    pharmacyExpirySoon: "expires in {n} days ({date}) — ask the pharmacist",
+    pharmacyExpired: "expired on {date} — ask the pharmacist",
+    pharmacyFoot: "Made by MediDay, a reminder aid — not medical advice. Please check quantities and expiry dates with the pharmacist.",
     pauseErrPast: "Pick today or a later date to pause until.",
     pausedAllToday: "Everything is paused right now — see the paused list below. Nothing is due until a medicine resumes.",
     pauseStatusOn: "This medicine is paused until {date}.",
@@ -407,6 +432,15 @@ const I18N = {
     earlyBtn: "确定就再点一次",
     earlyWarn: "⚠ {name}要到 {time} 才吃。请先确认没有已经吃过——如果确实提前吃了，再点一次。",
     duplicateWarn: "⚠ 清单里已经有{name}了。重复添加可能导致吃两遍。如果这是另一种药，再点一次保存。",
+    ingredientLabel: "主要成分（通用名）", ingredientPh: "例如：氨氯地平",
+    ingredientHint: "可选——照药瓶上抄。不同牌子可能藏着同一种成分；如果清单里已有含这种成分的药，MediDay 会提醒您。不确定就问药师。",
+    ingredientLine: "成分：{name}",
+    duplicateIngredientWarn: "⚠ 清单里的{name}已经含有{ingredient}。两种一起吃可能等于吃双倍。如果医生让您两种都吃，再点一次保存；不然先问药师。",
+    snoozeBtn: "10分钟后再提醒我", snoozeCancelBtn: "不用等了，现在提醒",
+    snoozedLine: "{time} 再提醒",
+    snoozeToast: "好的——{time} 再提醒您",
+    snoozeAria: "10分钟后再提醒：{time} 的{name}",
+    unsnoozeToast: "{name}的提醒已恢复",
     skipThisDose: "这顿先不吃", skipDialogTitle: "这顿先不吃？",
     skipDialogLead: "{name} · {time}。选一个原因——家人会看到这是有意跳过，不是漏吃。不确定就问医生或药师。",
     reasonDoctor: "医生让停", reasonUnwell: "身体不舒服",
@@ -430,6 +464,22 @@ const I18N = {
     pausedItem: "{name}（到{date}）",
     pauseToast: "{name}已暂停到{date}——到期会自动恢复",
     resumeToast: "{name}已恢复——回到今天的清单",
+    changesTitle: "药单最近的变化",
+    changesLead: "每一次添加、修改、暂停和删除都用大白话写在这里——家人能核对改了什么、什么时候改的。药单不会悄悄变。",
+    changeAdded: "添加了{name}", changeChanged: "修改了{name}",
+    changeRemoved: "删除了{name}", changePaused: "{name}暂停到{date}",
+    changeResumed: "{name}已恢复服用",
+    changeFieldName: "药名", changeFieldDose: "剂量", changeFieldTimes: "服药时间",
+    changeFieldNote: "备注", changeFieldIngredient: "主要成分",
+    changeFieldExpires: "有效期", changeNone: "（无）",
+    pharmacyBtn: "复制药房清单",
+    pharmacyTitle: "药房清单 — {date}",
+    pharmacyTitleNamed: "{name}的药房清单 — {date}",
+    pharmacyLow: "只剩{n}片，约够{days}天",
+    pharmacyOut: "已经没有了",
+    pharmacyExpirySoon: "{n}天后过期（{date}）——请问药师",
+    pharmacyExpired: "已于{date}过期——请问药师",
+    pharmacyFoot: "由 MediDay 生成，仅作提醒参考，不是医疗建议。数量和有效期请和药师确认。",
     pauseErrPast: "请选择今天或以后的日期。",
     pausedAllToday: "现在所有药都暂停了——见下面的暂停清单。恢复之前没有要吃的药。",
     pauseStatusOn: "这味药已暂停到{date}。",
@@ -672,6 +722,152 @@ function findDuplicateMed(meds, name, excludeId = null) {
   if (!key) return null;
   return (meds || []).find((m) => m && m.id !== excludeId && normalizeMedName(m.name) === key) || null;
 }
+/* Duplicate-ingredient guard: two brands can hide the same main
+   ingredient (the classic double dose with different bottles). The
+   ingredient is copied from the bottle by the person — MediDay never
+   guesses what is inside a medicine. A clash is: the new ingredient
+   matches an existing medicine's ingredient OR its name, or the new
+   name matches an existing ingredient. Warn once, person decides. */
+function normalizeIngredient(v) {
+  return typeof v === "string" && v.trim() ? v.trim().slice(0, 60) : "";
+}
+function findIngredientClash(meds, name, ingredient, excludeId = null) {
+  const nameKey = normalizeMedName(name);
+  const ingKey = normalizeMedName(normalizeIngredient(ingredient));
+  if (!nameKey && !ingKey) return null;
+  return (meds || []).find((m) => {
+    if (!m || m.id === excludeId) return false;
+    const mName = normalizeMedName(m.name);
+    const mIng = normalizeMedName(normalizeIngredient(m.ingredient));
+    return (ingKey && (ingKey === mIng || ingKey === mName)) ||
+      (nameKey && mIng && nameKey === mIng);
+  }) || null;
+}
+/* Snooze: "remind me in 10 minutes" for a dose that is due now but
+   cannot be taken this second (hands full, eating, visitors). The
+   reminder really comes back — voice, push and the family overdue
+   clock all run from the snoozed time — but snoozing is capped at
+   60 minutes after the dose time, so it can never quietly bury a
+   dose. state.snoozed maps "date|medId|time" -> "HH:MM". */
+const SNOOZE_MINUTES = 10;
+const SNOOZE_MAX_AFTER_DOSE = 60;
+function normalizeSnooze(v) {
+  if (typeof v !== "string") return null;
+  const m = v.trim().match(/^(\d{2}):(\d{2})$/);
+  return m && +m[1] <= 23 && +m[2] <= 59 ? v.trim() : null;
+}
+function snoozeTarget(time, now = new Date()) {
+  if (!/^\d{2}:\d{2}$/.test(time || "")) return null;
+  const [h, m] = time.split(":").map(Number);
+  const doseMin = h * 60 + m;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  if (nowMin < doseMin || nowMin >= doseMin + SNOOZE_MAX_AFTER_DOSE) return null;
+  const target = Math.min(nowMin + SNOOZE_MINUTES, doseMin + SNOOZE_MAX_AFTER_DOSE, 23 * 60 + 59);
+  if (target <= nowMin) return null;
+  return `${String(Math.floor(target / 60)).padStart(2, "0")}:${String(target % 60).padStart(2, "0")}`;
+}
+function sanitizeSnoozed(snoozed) {
+  const out = {};
+  if (snoozed && typeof snoozed === "object")
+    for (const [k, v] of Object.entries(snoozed)) {
+      const until = normalizeSnooze(v);
+      if (until && /^\d{4}-\d{2}-\d{2}\|/.test(k)) out[k] = until;
+    }
+  return out;
+}
+/* ---------- medicine-list change log + pharmacy list (pure, unit-tested) ----------
+   What changed, in plain words: every addition, edit, pause, resume and
+   removal is recorded with the old and new values, so family can check
+   that a change was the doctor's — not a mis-tap. Stock is deliberately
+   not logged (it moves with every tick). The pharmacy list turns the
+   low-stock and expiry warnings into one copyable list to take to the
+   pharmacy or send to family; it never says how much to buy. */
+const CHANGE_KINDS = ["added", "changed", "removed", "paused", "resumed"];
+const CHANGE_FIELDS = ["name", "dose", "times", "note", "ingredient", "expires"];
+const CHANGES_MAX = 20;
+function diffMed(oldMed, newMed) {
+  const val = (med, field) => {
+    if (!med) return "";
+    if (field === "times") return (Array.isArray(med.times) ? [...med.times].sort() : []).join(", ");
+    if (field === "ingredient") return normalizeIngredient(med.ingredient);
+    if (field === "expires") return normalizeExpiry(med.expires) || "";
+    return String(med[field] || "").trim();
+  };
+  return CHANGE_FIELDS
+    .map((field) => ({ field, from: val(oldMed, field), to: val(newMed, field) }))
+    .filter((d) => d.from !== d.to);
+}
+function sanitizeChanges(changes) {
+  if (!Array.isArray(changes)) return [];
+  return changes.filter((c) => c && CHANGE_KINDS.includes(c.kind) &&
+      normalizeExpiry(c.date) && typeof c.name === "string" && c.name.trim())
+    .map((c) => {
+      const out = { date: c.date, kind: c.kind, name: c.name.trim().slice(0, 60) };
+      if (normalizeTakenAt(c.time)) out.time = c.time;
+      const until = normalizeExpiry(c.until);
+      if (until) out.until = until;
+      const details = (Array.isArray(c.details) ? c.details : [])
+        .filter((d) => d && CHANGE_FIELDS.includes(d.field))
+        .map((d) => ({ field: d.field, from: String(d.from || "").slice(0, 80), to: String(d.to || "").slice(0, 80) }));
+      if (details.length) out.details = details;
+      return out;
+    }).slice(-CHANGES_MAX);
+}
+function makeChange(kind, name, extra = {}, now = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    kind, name, ...extra,
+  };
+}
+function appendChange(changes, entry) {
+  return sanitizeChanges([...(Array.isArray(changes) ? changes : []), entry]);
+}
+function pharmacyItems(meds, now = new Date()) {
+  const items = [];
+  for (const med of meds || []) {
+    const reasons = [];
+    let urgency = 99;
+    const stock = normalizeStock(med && med.stock);
+    if (isLowStock(med)) {
+      if (stock === 0) { reasons.push({ kind: "out" }); urgency = Math.min(urgency, 0); }
+      else if (stock !== null) {
+        reasons.push({ kind: "low", stock, days: stockDaysLeft(med) });
+        urgency = Math.min(urgency, 2);
+      }
+    }
+    const st = expiryStatus(med, now);
+    if (st && st.level === "expired") {
+      reasons.push({ kind: "expired", days: st.days, expires: st.expires });
+      urgency = Math.min(urgency, 1);
+    } else if (st && st.level === "soon") {
+      reasons.push({ kind: "expiry", days: st.days, expires: st.expires });
+      urgency = Math.min(urgency, 3);
+    }
+    if (reasons.length) items.push({ med, reasons, urgency });
+  }
+  return items.sort((a, b) => a.urgency - b.urgency || String(a.med.name).localeCompare(String(b.med.name)));
+}
+function pharmacyListText(meds, person = "", now = new Date(), lang = "en") {
+  const tr = (key, vars) => translate(I18N, lang, key, vars);
+  const pad = (n) => String(n).padStart(2, "0");
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const lines = [person ? tr("pharmacyTitleNamed", { name: person, date }) : tr("pharmacyTitle", { date })];
+  for (const { med, reasons } of pharmacyItems(meds, now)) {
+    const why = reasons.map((r) =>
+      r.kind === "out" ? tr("pharmacyOut")
+      : r.kind === "low" ? tr("pharmacyLow", { n: r.stock, days: r.days ?? "?" })
+      : r.kind === "expired" ? tr("pharmacyExpired", { date: r.expires })
+      : tr("pharmacyExpirySoon", { n: r.days, date: r.expires })).join("; ");
+    const head = [med.name, med.dose ? `(${med.dose})` : "",
+      med.ingredient && normalizeMedName(med.ingredient) !== normalizeMedName(med.name)
+        ? `[${med.ingredient}]` : ""].filter(Boolean).join(" ");
+    lines.push(`- ${head} — ${why}`);
+  }
+  lines.push(tr("pharmacyFoot"));
+  return lines.join("\n");
+}
 /* Miss pattern: the strongest cluster among missed doses (same medicine,
    same time of day, or same weekday), only when it is a real pattern —
    at least 3 misses and at least 60% of them in one cluster. */
@@ -739,13 +935,14 @@ function matchVoiceCommand(text) {
   return /\b(done|taken|took it|i took|finished|got it)\b/.test(s);
 }
 function pickVoiceDose(doses) {
-  return (doses || []).find((d) => !d.taken && !d.skipped) || null;
+  return (doses || []).find((d) => !d.taken && !d.skipped && !d.snoozeActive) || null;
 }
 /* Announce at the dose minute, repeat +5 and +10 min (3 total), then stop.
    A page opened late still announces once if within an hour of the dose;
    after that the overdue flag + push reminder carry it — no nagging. */
-function announcementDue(doseMin, nowMin, count, lastMin) {
-  if (count >= 3 || nowMin < doseMin || nowMin > doseMin + 60) return false;
+function announcementDue(doseMin, nowMin, count, lastMin, snoozeMin = null) {
+  const start = snoozeMin != null && snoozeMin > doseMin ? snoozeMin : doseMin;
+  if (count >= 3 || nowMin < start || nowMin > start + 60) return false;
   if (count === 0) return true;
   return lastMin == null || nowMin - lastMin >= 5;
 }
@@ -822,12 +1019,17 @@ function demoState(now = new Date(), lang = "en") {
       }
     }
   }
-  return { demo: true, person: zh ? "王奶奶" : "Margaret", meds, taken, takenAt, skipped };
+  const changes = [
+    { date: dayKey(-4, now), time: "10:15", kind: "added", name: meds[4].name },
+    { date: dayKey(-2, now), time: "09:40", kind: "changed", name: meds[1].name,
+      details: [{ field: "dose", from: zh ? "1片 · 250毫克" : "1 tablet · 250 mg", to: meds[1].dose }] },
+  ];
+  return { demo: true, person: zh ? "王奶奶" : "Margaret", meds, taken, takenAt, skipped, snoozed: {}, changes };
 }
 
 /* ---------- snapshot share link (base64url of UTF-8 JSON, fragment only) ---------- */
 function encodeShare(state) {
-  const payload = { p: state.person, m: state.meds, t: pickToday(state.taken), a: pickToday(state.takenAt), s: pickToday(state.skipped) };
+  const payload = { p: state.person, m: state.meds, t: pickToday(state.taken), a: pickToday(state.takenAt), s: pickToday(state.skipped), z: pickToday(state.snoozed), c: (state.changes || []).slice(-10) };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let bin = "";
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
@@ -839,7 +1041,7 @@ function decodeShare(code) {
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
   const payload = JSON.parse(new TextDecoder().decode(bytes));
   if (!payload || !Array.isArray(payload.m)) throw new Error("bad share payload");
-  return { person: String(payload.p || ""), meds: payload.m, taken: payload.t || {}, takenAt: payload.a || {}, skipped: payload.s || {} };
+  return { person: String(payload.p || ""), meds: payload.m, taken: payload.t || {}, takenAt: payload.a || {}, skipped: payload.s || {}, snoozed: payload.z || {}, changes: payload.c || [] };
 }
 function pickToday(taken) {
   const prefix = todayKey() + "|";
@@ -1078,10 +1280,10 @@ function qrSvg(text, label) {
 }
 
 /* ---------- sync payload conversion (pure, unit-tested) ---------- */
-function eventsFromTaken(taken, sinceKey = "", takenAt = {}, skipped = {}) {
-  const keys = new Set([...Object.keys(taken || {}), ...Object.keys(skipped || {})]);
+function eventsFromTaken(taken, sinceKey = "", takenAt = {}, skipped = {}, snoozed = {}) {
+  const keys = new Set([...Object.keys(taken || {}), ...Object.keys(skipped || {}), ...Object.keys(snoozed || {})]);
   return [...keys]
-    .filter((k) => k.slice(0, 10) >= sinceKey && ((taken && taken[k]) || normalizeSkipReason(skipped && skipped[k])))
+    .filter((k) => k.slice(0, 10) >= sinceKey && ((taken && taken[k]) || normalizeSkipReason(skipped && skipped[k]) || normalizeSnooze(snoozed && snoozed[k])))
     .sort().map((key) => {
       const parts = key.split("|");
       const event = { date: parts[0], medId: parts.slice(1, -1).join("|"), time: parts[parts.length - 1] };
@@ -1089,10 +1291,13 @@ function eventsFromTaken(taken, sinceKey = "", takenAt = {}, skipped = {}) {
         event.taken = true;
         const at = normalizeTakenAt(takenAt && takenAt[key]);
         if (at) event.takenAt = at;
-      } else {
+      } else if (normalizeSkipReason(skipped && skipped[key])) {
         event.taken = false;
         event.skipped = true;
         event.skipReason = normalizeSkipReason(skipped[key]);
+      } else { // snoozed only: not taken, not skipped — remind again later
+        event.taken = false;
+        event.snoozedUntil = normalizeSnooze(snoozed[key]);
       }
       return event;
     });
@@ -1107,6 +1312,17 @@ function skippedFromEvents(events) {
       if (e.date && medId && e.time && reason) skipped[`${e.date}|${medId}|${e.time}`] = reason;
     }
   return skipped;
+}
+function snoozedFromEvents(events) {
+  const snoozed = {};
+  if (Array.isArray(events))
+    for (const e of events) {
+      if (!e || e.taken === true || e.skipped === true) continue;
+      const medId = e.medId || e.med_id || e.id;
+      const until = normalizeSnooze(e.snoozedUntil);
+      if (e.date && medId && e.time && until) snoozed[`${e.date}|${medId}|${e.time}`] = until;
+    }
+  return snoozed;
 }
 function takenAtFromEvents(events) {
   const takenAt = {};
@@ -1148,6 +1364,8 @@ function sanitizeMeds(meds) {
     if (m.lowStock === true) med.lowStock = true;
     const expires = normalizeExpiry(m.expires);
     if (expires) med.expires = expires;
+    const ingredient = normalizeIngredient(m.ingredient);
+    if (ingredient) med.ingredient = ingredient;
     const pausedFrom = normalizeExpiry(m.pausedFrom);
     const pausedUntil = normalizeExpiry(m.pausedUntil);
     if (pausedFrom) med.pausedFrom = pausedFrom;
@@ -1232,7 +1450,7 @@ try { syncCode = (JSON.parse(localStorage.getItem(LS_SYNC) || "null") || {}).cod
 let state = load();
 
 function load() {
-  if (liveMode) return { person: "", meds: [], taken: {}, takenAt: {}, skipped: {} };
+  if (liveMode) return { person: "", meds: [], taken: {}, takenAt: {}, skipped: {}, snoozed: {}, changes: [] };
   const m = location.hash.match(/#share=([A-Za-z0-9_-]+)/);
   if (m) {
     try {
@@ -1240,6 +1458,8 @@ function load() {
       readOnly = true;
       shared.meds = sanitizeMeds(shared.meds);
       shared.skipped = sanitizeSkipped(shared.skipped);
+      shared.snoozed = sanitizeSnoozed(shared.snoozed);
+      shared.changes = sanitizeChanges(shared.changes);
       return shared;
     } catch { /* fall through to local state */ }
   }
@@ -1250,6 +1470,8 @@ function load() {
       if (parsed && Array.isArray(parsed.meds)) {
         parsed.taken = parsed.taken || {}; parsed.takenAt = parsed.takenAt || {};
         parsed.skipped = sanitizeSkipped(parsed.skipped);
+        parsed.snoozed = sanitizeSnoozed(parsed.snoozed);
+        parsed.changes = sanitizeChanges(parsed.changes);
         return parsed;
       }
     }
@@ -1303,7 +1525,7 @@ async function pushState() {
   try {
     const data = await api("/api/state", {
       method: "PUT",
-      body: { code: syncCode, person: state.person || "", meds: state.meds, events: eventsFromTaken(state.taken, dayKey(-60), state.takenAt, state.skipped) },
+      body: { code: syncCode, person: state.person || "", meds: state.meds, changes: sanitizeChanges(state.changes), events: eventsFromTaken(state.taken, dayKey(-60), state.takenAt, state.skipped, state.snoozed) },
     });
     lastServerUpdate = parseUpdatedAt(data.updatedAt) || Date.now();
     setSyncStatus(t("synced", { ago: agoText((Date.now() - lastServerUpdate) / 1000) }));
@@ -1344,9 +1566,11 @@ async function pollLive() {
       taken: takenFromEvents(data.events ?? data.taken),
       takenAt: takenAtFromEvents(data.events),
       skipped: skippedFromEvents(data.events),
+      snoozed: snoozedFromEvents(data.events),
+      changes: sanitizeChanges(data.changes),
     };
-    const changed = JSON.stringify([next.person, next.meds, next.taken, next.takenAt, next.skipped]) !==
-      JSON.stringify([state.person, state.meds, state.taken, state.takenAt, state.skipped]);
+    const changed = JSON.stringify([next.person, next.meds, next.taken, next.takenAt, next.skipped, next.snoozed, next.changes]) !==
+      JSON.stringify([state.person, state.meds, state.taken, state.takenAt, state.skipped, state.snoozed, state.changes]);
     state = next;
     liveLoaded = true; liveError = false;
     lastLiveFetch = Date.now();
@@ -1370,14 +1594,19 @@ function groupOf(time) {
 function todaysDoses() {
   const doses = [];
   const today = todayKey();
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
   for (const med of state.meds) {
     if (isPaused(med, today)) continue; // paused: off today's list entirely
     for (const time of med.times) {
       const key = `${today}|${med.id}|${time}`;
+      const taken = !!state.taken[key];
+      const skipped = taken ? null : normalizeSkipReason((state.skipped || {})[key]);
+      const snoozed = taken || skipped ? null : normalizeSnooze((state.snoozed || {})[key]);
+      const snoozeMin = snoozed ? Number(snoozed.slice(0, 2)) * 60 + Number(snoozed.slice(3)) : null;
       doses.push({
-        med, time, key,
-        taken: !!state.taken[key],
-        skipped: state.taken[key] ? null : normalizeSkipReason((state.skipped || {})[key]),
+        med, time, key, taken, skipped, snoozed,
+        snoozeActive: snoozeMin !== null && snoozeMin > nowMin,
       });
     }
   }
@@ -1445,6 +1674,7 @@ function render() {
   renderReport(now);
   renderWeek();
   renderCabinet();
+  renderChanges();
   renderSync();
   renderLiveBanner();
   document.body.classList.toggle("readonly", readOnly);
@@ -1495,6 +1725,8 @@ function renderStockBanner() {
   if (expiring.length) parts.push(t(readOnly ? "expiryBannerFamily" : "expiryBanner",
     { list: expiring.map((m) => t("expiryItem", { name: m.name, when: expiryLine(m) })).join(joiner) }));
   $("#stock-banner-text").textContent = parts.join(" ");
+  const pharmBtn = $("#btn-pharmacy");
+  if (pharmBtn) pharmBtn.hidden = !pharmacyItems(state.meds).length;
 }
 function renderPausedBanner() {
   const banner = $("#paused-banner");
@@ -1524,7 +1756,8 @@ function renderLiveBanner() {
   const taken = doses.filter((d) => d.taken).length;
   const skippedN = doses.filter((d) => d.skipped).length;
   const overdue = doses.filter((d) => {
-    const [h, m] = d.time.split(":").map(Number);
+    const eff = d.snoozed || d.time;
+    const [h, m] = eff.split(":").map(Number);
     return !d.taken && !d.skipped && h * 60 + m < nowMin - 30;
   }).length;
   const toCome = doses.length - taken - skippedN - overdue;
@@ -1570,7 +1803,7 @@ function renderNext(doses, now) {
   el.innerHTML = `<div class="nd-text">
       <div class="nd-label">${esc(t("nextDose", { when }))}</div>
       <div class="nd-main">${esc(next.med.name)} — ${fmtTime(next.time)}</div>
-      <div class="nd-sub">${esc([next.med.dose, next.med.note, stockLine(next.med)].filter(Boolean).join(" · "))}${sameTime > 1 ? esc(t("moreAt", { n: sameTime - 1, time: fmtTime(next.time) })) : ""}</div>
+      <div class="nd-sub">${esc([next.med.dose, next.med.note, stockLine(next.med), next.snoozeActive ? t("snoozedLine", { time: fmtTime(next.snoozed) }) : ""].filter(Boolean).join(" · "))}${sameTime > 1 ? esc(t("moreAt", { n: sameTime - 1, time: fmtTime(next.time) })) : ""}</div>
     </div>
     ${readOnly ? "" : `<button class="nd-check" type="button" data-next-check="${esc(next.key)}"
       aria-label="${esc(t("markTakenAria", { name: next.med.name, time: fmtTime(next.time) }))}">${esc(armedEarlyKey === next.key ? t("earlyBtn") : t("iTookItCheck"))}</button>`}`;
@@ -1587,7 +1820,9 @@ function renderDoses(doses, now) {
     const g = groupOf(d.time);
     if (g !== lastGroup) { html += `<h3 class="group-title">${esc(t("group" + g))}</h3>`; lastGroup = g; }
     const [dh, dm] = d.time.split(":").map(Number);
-    const overdue = !d.taken && !d.skipped && dh * 60 + dm < nowMin - 30;
+    const effMin = d.snoozed ? Number(d.snoozed.slice(0, 2)) * 60 + Number(d.snoozed.slice(3)) : dh * 60 + dm;
+    const overdue = !d.taken && !d.skipped && effMin < nowMin - 30;
+    const canSnooze = !readOnly && !d.taken && !d.skipped && !d.snoozeActive && snoozeTarget(d.time, now);
     const label = d.taken ? t("takenBtn") : d.skipped ? t("skippedBtn")
       : readOnly ? t(overdue ? "missedBtn" : "notYet")
       : armedEarlyKey === d.key ? t("earlyBtn") : t("iTookIt");
@@ -1597,12 +1832,15 @@ function renderDoses(doses, now) {
       <div class="time">${fmtTime(d.time)}<small>${esc(t("group" + g))}</small></div>
       <div class="what">
         <div class="name">${esc(d.med.name)}${overdue ? `<span class="due-flag">${esc(t("dueFlag"))}</span>` : ""}${low ? `<span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}${(() => { const st = expiryStatus(d.med); return st && st.level !== "ok" ? `<span class="due-flag stock-flag">⚠ ${esc(t(st.level === "expired" ? "expiryFlagPast" : "expiryFlagSoon"))}</span>` : ""; })()}</div>
-        <div class="detail">${esc([d.med.dose, d.med.note, stockLine(d.med), takenAt ? t("takenAtLine", { time: fmtTime(takenAt) }) : "", d.skipped ? t("skippedLine", { reason: reasonLabel(d.skipped) }) : ""].filter(Boolean).join(" · "))}</div>
+        <div class="detail">${esc([d.med.dose, d.med.ingredient && normalizeMedName(d.med.ingredient) !== normalizeMedName(d.med.name) ? t("ingredientLine", { name: d.med.ingredient }) : "", d.med.note, stockLine(d.med), takenAt ? t("takenAtLine", { time: fmtTime(takenAt) }) : "", d.skipped ? t("skippedLine", { reason: reasonLabel(d.skipped) }) : "", d.snoozeActive ? t("snoozedLine", { time: fmtTime(d.snoozed) }) : ""].filter(Boolean).join(" · "))}</div>
       </div>
       <div class="dose-actions">
         <button class="check-btn" type="button" ${d.skipped ? `data-unskip="${esc(d.key)}"` : `data-check="${esc(d.key)}"`} ${readOnly ? "disabled" : ""}
           aria-pressed="${d.taken || !!d.skipped}" aria-label="${esc(t(d.taken ? "undoAria" : d.skipped ? "undoSkipAria" : "markTakenAria", { name: d.med.name, time: fmtTime(d.time) }))}">
           ${esc(label)}</button>
+        ${canSnooze ? `<button class="skip-btn snooze-btn" type="button" data-snooze="${esc(d.key)}"
+          aria-label="${esc(t("snoozeAria", { name: d.med.name, time: fmtTime(d.time) }))}">${esc(t("snoozeBtn"))}</button>` : ""}
+        ${!readOnly && d.snoozeActive ? `<button class="skip-btn snooze-btn" type="button" data-unsnooze="${esc(d.key)}">${esc(t("snoozeCancelBtn"))}</button>` : ""}
         ${!readOnly && !d.taken && !d.skipped ? `<button class="skip-btn" type="button" data-skip="${esc(d.key)}"
           aria-label="${esc(t("skipAria", { name: d.med.name, time: fmtTime(d.time) }))}">${esc(t("skipThisDose"))}</button>` : ""}
       </div>
@@ -1615,6 +1853,10 @@ function renderDoses(doses, now) {
     btn.addEventListener("click", () => openSkipDialog(btn.dataset.skip)));
   wrap.querySelectorAll("[data-unskip]").forEach((btn) =>
     btn.addEventListener("click", () => unskipDose(btn.dataset.unskip)));
+  wrap.querySelectorAll("[data-snooze]").forEach((btn) =>
+    btn.addEventListener("click", () => snoozeDose(btn.dataset.snooze)));
+  wrap.querySelectorAll("[data-unsnooze]").forEach((btn) =>
+    btn.addEventListener("click", () => unsnoozeDose(btn.dataset.unsnooze)));
 }
 
 function renderReport(now = new Date()) {
@@ -1737,7 +1979,7 @@ function renderCabinet() {
   ul.innerHTML = state.meds.map((med) => `<li>
       <span class="dot" style="--c:${esc(med.color)}"></span>
       <div class="what"><div class="name">${esc(med.name)}</div>
-      <div class="detail">${esc([med.dose, med.times.map(fmtTime).join(LANG === "zh" ? "、" : ", "), med.note, stockLine(med), expiryLine(med), pausedLine(med)].filter(Boolean).join(" · "))}${isLowStock(med) ? ` <span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}</div></div>
+      <div class="detail">${esc([med.dose, med.ingredient && normalizeMedName(med.ingredient) !== normalizeMedName(med.name) ? t("ingredientLine", { name: med.ingredient }) : "", med.times.map(fmtTime).join(LANG === "zh" ? "、" : ", "), med.note, stockLine(med), expiryLine(med), pausedLine(med)].filter(Boolean).join(" · "))}${isLowStock(med) ? ` <span class="due-flag stock-flag">⚠ ${esc(t("refillSoon"))}</span>` : ""}</div></div>
       ${!readOnly && isPaused(med, todayKey()) ? `<button class="btn btn-ghost" type="button" data-resume="${esc(med.id)}">${esc(t("resumeBtn"))}</button>` : ""}
       ${readOnly ? "" : `<button class="btn btn-ghost" type="button" data-edit="${esc(med.id)}">${esc(t("editBtn"))}</button>`}
     </li>`).join("") || `<li>${esc(t("noMedsYet"))}</li>`;
@@ -1747,6 +1989,28 @@ function renderCabinet() {
     btn.addEventListener("click", () => resumeMed(btn.dataset.resume)));
 }
 
+function renderChanges() {
+  const section = $("#changes");
+  if (!section) return;
+  const changes = sanitizeChanges(state.changes);
+  section.hidden = !changes.length || (liveMode && !liveLoaded);
+  if (section.hidden) return;
+  const fieldLabels = { name: t("changeFieldName"), dose: t("changeFieldDose"),
+    times: t("changeFieldTimes"), note: t("changeFieldNote"),
+    ingredient: t("changeFieldIngredient"), expires: t("changeFieldExpires") };
+  const kindTitles = { added: "changeAdded", changed: "changeChanged",
+    removed: "changeRemoved", resumed: "changeResumed" };
+  $("#changes-list").innerHTML = [...changes].reverse().map((c) => {
+    const date = keyToDate(c.date).toLocaleDateString(locale(), { day: "numeric", month: "short" });
+    const when = c.time ? `${date} ${fmtTime(c.time)}` : date;
+    const title = c.kind === "paused"
+      ? t("changePaused", { name: c.name, date: c.until ? keyToDate(c.until).toLocaleDateString(locale(), { day: "numeric", month: "short" }) : "" })
+      : t(kindTitles[c.kind], { name: c.name });
+    const details = (c.details || []).map((d) =>
+      `<div class="change-detail">${esc(fieldLabels[d.field] || d.field)}: ${esc(d.from || t("changeNone"))} → ${esc(d.to || t("changeNone"))}</div>`).join("");
+    return `<li><div class="what"><div class="name">${esc(title)}</div>${details}</div><span class="change-when">${esc(when)}</span></li>`;
+  }).join("");
+}
 function renderSync() {
   const on = !!syncCode && !readOnly;
   $("#sync-off").hidden = on;
@@ -1808,6 +2072,7 @@ function toggleTaken(key, opts = {}) {
   if (was) { delete state.taken[key]; delete state.takenAt[key]; }
   else {
     if (state.skipped) delete state.skipped[key]; // taken replaces a skip
+    if (state.snoozed) delete state.snoozed[key]; // taken replaces a snooze
     state.taken[key] = true;
     const now = new Date();
     state.takenAt[key] = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -1866,6 +2131,7 @@ function skipDose(key, reason) {
   if (readOnly || !code || state.taken[key]) return;
   state.skipped = state.skipped || {};
   state.skipped[key] = code;
+  if (state.snoozed) delete state.snoozed[key]; // skipped replaces a snooze
   stopVoiceFor(key); // skipped -> no more spoken repeats for this dose
   lastUndoFn = () => unskipDose(key);
   save(); render(); scheduleSync();
@@ -1882,6 +2148,39 @@ function unskipDose(key) {
   const dose = todaysDoses().find((d) => d.key === key);
   showToast(t("unskipToast", { name: dose ? dose.med.name : t("doseWord") }));
   postCheckoff(key, { taken: false, skipped: false });
+}
+/* Snooze actions: the reminder is postponed, never cancelled — voice
+   repeats reset so it speaks again at the snoozed time, push and the
+   family overdue clock run from the snoozed time (server side), and
+   the cap in snoozeTarget means it cannot bury a dose. */
+function snoozeDose(key) {
+  if (readOnly || state.taken[key] || (state.skipped || {})[key]) return null;
+  const dose = todaysDoses().find((d) => d.key === key);
+  const target = dose ? snoozeTarget(dose.time) : null;
+  if (!target) return null;
+  state.snoozed = state.snoozed || {};
+  state.snoozed[key] = target;
+  announced[key] = { count: 0, lastMin: null }; saveAnnounced();
+  if (voiceBannerKeys.includes(key)) {
+    const left = todaysDoses().filter((d) => voiceBannerKeys.includes(d.key) && !d.taken && !d.skipped && !d.snoozeActive);
+    renderVoiceBanner(left);
+    if (!left.length && speechSupported()) speechSynthesis.cancel();
+  }
+  lastUndoFn = () => unsnoozeDose(key);
+  save(); render(); scheduleSync();
+  showToast(t("snoozeToast", { time: fmtTime(target) }));
+  postCheckoff(key, { taken: false, snoozedUntil: target });
+  return target;
+}
+function unsnoozeDose(key) {
+  if (readOnly || !(state.snoozed || {})[key]) return;
+  delete state.snoozed[key];
+  announced[key] = { count: 0, lastMin: null }; saveAnnounced();
+  save(); render(); scheduleSync();
+  const dose = todaysDoses().find((d) => d.key === key);
+  showToast(t("unsnoozeToast", { name: dose ? dose.med.name : t("doseWord") }));
+  postCheckoff(key, { taken: false, snoozedUntil: null });
+  checkVoiceAnnouncements();
 }
 document.querySelectorAll("[data-skip-reason]").forEach((btn) =>
   btn.addEventListener("click", () => {
@@ -1900,6 +2199,7 @@ function resumeMed(id) {
   if (!med) return;
   delete med.pausedFrom;
   delete med.pausedUntil;
+  state.changes = appendChange(state.changes, makeChange("resumed", med.name));
   save(); render(); scheduleSync();
   showToast(t("resumeToast", { name: med.name }), { undo: false });
 }
@@ -1929,6 +2229,7 @@ $("#btn-pause-med").addEventListener("click", () => {
   }
   med.pausedFrom = todayKey();
   med.pausedUntil = until;
+  state.changes = appendChange(state.changes, makeChange("paused", med.name, { until }));
   save(); render(); scheduleSync();
   syncPauseControls(med);
   showToast(t("pauseToast", {
@@ -1990,6 +2291,7 @@ function openMedDialog(id = null, focusPhoto = false) {
   $("#photo-add").hidden = !!med;
   $("#photo-result").innerHTML = "";
   $("#f-name").value = med?.name || "";
+  $("#f-ingredient").value = med?.ingredient || "";
   $("#f-dose").value = med?.dose || "";
   $("#f-note").value = med?.note || "";
   $("#f-stock").value = med && normalizeStock(med.stock) !== null ? med.stock : "";
@@ -2011,8 +2313,10 @@ $("#btn-add-time").addEventListener("click", () => {
 });
 $("#btn-cancel").addEventListener("click", () => $("#med-dialog").close());
 $("#btn-delete-med").addEventListener("click", () => {
+  const gone = state.meds.find((m) => m.id === editingId);
   state.demo = false;
   state.meds = state.meds.filter((m) => m.id !== editingId);
+  if (gone) state.changes = appendChange(state.changes, makeChange("removed", gone.name));
   save(); render(); scheduleSync(); $("#med-dialog").close();
   showToast(t("medDeleted"));
 });
@@ -2027,11 +2331,16 @@ $("#med-form").addEventListener("submit", (e) => {
   }
   /* Duplicate check: the same medicine twice on the list is how a
      double dose happens. Warn once, then let the person decide. */
+  const ingredient = normalizeIngredient($("#f-ingredient").value);
   const duplicate = findDuplicateMed(state.meds, name, editingId);
-  if (duplicate && duplicateArmedFor !== normalizeMedName(name)) {
-    duplicateArmedFor = normalizeMedName(name);
+  const clash = duplicate ? null : findIngredientClash(state.meds, name, ingredient, editingId);
+  const armKey = `${normalizeMedName(name)}|${normalizeMedName(ingredient)}`;
+  if ((duplicate || clash) && duplicateArmedFor !== armKey) {
+    duplicateArmedFor = armKey;
     const err = $("#form-error");
-    err.textContent = t("duplicateWarn", { name: duplicate.name });
+    err.textContent = duplicate
+      ? t("duplicateWarn", { name: duplicate.name })
+      : t("duplicateIngredientWarn", { name: clash.name, ingredient: ingredient || name });
     err.hidden = false;
     return;
   }
@@ -2040,6 +2349,7 @@ $("#med-form").addEventListener("submit", (e) => {
     dose: $("#f-dose").value.trim(), note: $("#f-note").value.trim(),
     color: formColor, times: [...formTimes].sort(),
   };
+  if (ingredient) med.ingredient = ingredient;
   const stock = normalizeStock($("#f-stock").value);
   if (stock !== null) { med.stock = stock; med.refillAt = normalizeStock($("#f-refill").value) ?? 7; }
   const expires = normalizeExpiry($("#f-expires").value);
@@ -2053,8 +2363,15 @@ $("#med-form").addEventListener("submit", (e) => {
     med.pausedUntil = existing.pausedUntil;
   }
   state.demo = false;
-  if (editingId) state.meds = state.meds.map((m) => (m.id === editingId ? med : m));
-  else state.meds.push(med);
+  if (editingId) {
+    const details = diffMed(existing, med);
+    if (details.length)
+      state.changes = appendChange(state.changes, makeChange("changed", med.name, { details }));
+    state.meds = state.meds.map((m) => (m.id === editingId ? med : m));
+  } else {
+    state.changes = appendChange(state.changes, makeChange("added", med.name));
+    state.meds.push(med);
+  }
   save(); render(); scheduleSync(); $("#med-dialog").close();
   showToast(t(editingId ? "medUpdated" : "medAdded", { name }));
 });
@@ -2331,6 +2648,9 @@ window.addEventListener("afterprint", () => delete document.body.dataset.print);
 $("#btn-add").addEventListener("click", () => openMedDialog());
 $("#btn-photo-add").addEventListener("click", () => openMedDialog(null, true));
 $("#btn-print").addEventListener("click", () => printSection("chart"));
+const pharmBtnEl = $("#btn-pharmacy");
+if (pharmBtnEl) pharmBtnEl.addEventListener("click", (e) =>
+  copyText(pharmacyListText(state.meds, state.person, new Date(), LANG), e.currentTarget));
 $("#btn-print-report").addEventListener("click", () => printSection("report"));
 $("#btn-report-share").addEventListener("click", async (e) => {
   if (liveMode || (!readOnly && syncCode)) {
@@ -2382,7 +2702,7 @@ $("#btn-demo").addEventListener("click", () => {
 });
 $("#btn-clear").addEventListener("click", () => {
   if (!confirm(t("clearConfirm", { extra: syncCode ? t("clearExtra") : "" }))) return;
-  state = { person: "", meds: [], taken: {}, takenAt: {}, skipped: {} };
+  state = { person: "", meds: [], taken: {}, takenAt: {}, skipped: {}, snoozed: {}, changes: [] };
   save(); render(); scheduleSync();
 });
 
@@ -2470,7 +2790,7 @@ function renderVoiceBanner(doses) {
 function stopVoiceFor(key) {
   if (announced[key]) { announced[key].count = 3; saveAnnounced(); }
   if (voiceBannerKeys.includes(key)) {
-    const left = todaysDoses().filter((d) => voiceBannerKeys.includes(d.key) && !d.taken && !d.skipped);
+    const left = todaysDoses().filter((d) => voiceBannerKeys.includes(d.key) && !d.taken && !d.skipped && !d.snoozeActive);
     renderVoiceBanner(left);
     if (!left.length && speechSupported()) speechSynthesis.cancel();
   }
@@ -2484,7 +2804,8 @@ function checkVoiceAnnouncements() {
     if (d.taken || d.skipped) continue;
     const [h, m] = d.time.split(":").map(Number);
     const rec = announced[d.key] || { count: 0, lastMin: null };
-    if (announcementDue(h * 60 + m, nowMin, rec.count, rec.lastMin)) {
+    const snoozeMin = d.snoozed ? Number(d.snoozed.slice(0, 2)) * 60 + Number(d.snoozed.slice(3)) : null;
+    if (announcementDue(h * 60 + m, nowMin, rec.count, rec.lastMin, snoozeMin)) {
       due.push(d);
       announced[d.key] = { count: rec.count + 1, lastMin: nowMin };
     }
@@ -2526,10 +2847,17 @@ $("#btn-voice-took").addEventListener("click", () => {
   keys.forEach((k) => { if (!state.taken[k] && !(state.skipped || {})[k]) toggleTaken(k, { confirmed: true }); });
 });
 $("#btn-voice-dismiss").addEventListener("click", () => {
-  voiceBannerKeys.forEach((k) => { if (announced[k]) announced[k].count = 3; });
-  saveAnnounced();
+  /* "Remind me later" really means later: snooze each banner dose by
+     10 minutes (capped); only a dose past the cap is silenced. */
+  const keys = [...voiceBannerKeys];
   if (speechSupported()) speechSynthesis.cancel();
   renderVoiceBanner([]);
+  let snoozedAny = false;
+  keys.forEach((k) => { if (snoozeDose(k)) snoozedAny = true; });
+  if (!snoozedAny) {
+    keys.forEach((k) => { if (announced[k]) announced[k].count = 3; });
+    saveAnnounced();
+  }
 });
 $("#btn-voice-mute").addEventListener("click", () => setVoice(false));
 /* First gesture of the visit unlocks speech (autoplay policy). */

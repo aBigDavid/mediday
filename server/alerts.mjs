@@ -15,6 +15,11 @@
 //                the medicine resumes by itself after pausedUntil
 //   event.skipped + event.skipReason  a dose skipped on purpose (reason
 //                one of SKIP_REASONS); never a missed dose, never alerts
+//   event.snoozedUntil  "HH:MM" — remind again then (client caps it at
+//                dose+60min; the server re-caps, so a snooze can delay
+//                reminders/alerts but never bury a dose)
+//   med.ingredient  optional main ingredient copied from the bottle;
+//                display/duplicate-guard only, never used to advise
 //   state.settings  alert settings object (see normalizeAlertSettings)
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -71,6 +76,19 @@ export function isPaused(med, dateKey) {
   if (!until || typeof dateKey !== "string" || dateKey > until) return false;
   const from = normalizeDateKey(med?.pausedFrom);
   return !from || dateKey >= from;
+}
+
+export const SNOOZE_MAX_AFTER_DOSE = 60;
+
+// Effective due minute for a dose given a possible snooze: the snoozed
+// time, but never before the dose and never more than 60 minutes after
+// it — a forged/stale snooze cannot silence a dose all day.
+export function effectiveDueMinutes(time, snoozedUntil) {
+  const due = minutesOf(time);
+  if (due === null) return null;
+  const snooze = minutesOf(snoozedUntil);
+  if (snooze === null || snooze <= due) return due;
+  return Math.min(snooze, due + SNOOZE_MAX_AFTER_DOSE);
 }
 
 const clampInt = (v, lo, hi, fallback) => {
@@ -203,6 +221,12 @@ export function planMissedAlerts({
       .filter((e) => e?.taken || e?.skipped === true)
       .map((e) => `${e.date}|${e.medId}|${e.time}`),
   );
+  // Snoozed doses: the family clock runs from the snoozed time (capped).
+  const snoozed = new Map(
+    (Array.isArray(events) ? events : [])
+      .filter((e) => e && !e.taken && e.skipped !== true && minutesOf(e.snoozedUntil) !== null)
+      .map((e) => [`${e.date}|${e.medId}|${e.time}`, e.snoozedUntil]),
+  );
 
   const out = [];
   const days = [
@@ -218,7 +242,8 @@ export function planMissedAlerts({
       const dueMin = minutesOf(time);
       if (dueMin === null) continue;
       for (const { date, dayOffset } of days) {
-        const overdue = nowMinutes + dayOffset - dueMin;
+        const effDue = effectiveDueMinutes(time, snoozed.get(`${date}|${med.id}|${time}`));
+        const overdue = nowMinutes + dayOffset - effDue;
         if (overdue < settings.graceMinutes) continue;
         if (overdue > MAX_OVERDUE_MINUTES) continue; // stale; report covers it
         if (taken.has(`${date}|${med.id}|${time}`)) continue;
@@ -289,16 +314,26 @@ export function planDoseReminders({ meds, events, date, nowMinutes, lastSent }) 
       .filter((e) => e?.taken || e?.skipped === true)
       .map((e) => `${e.date}|${e.medId}|${e.time}`),
   );
+  const snoozed = new Map(
+    (Array.isArray(events) ? events : [])
+      .filter((e) => e && !e.taken && e.skipped !== true && minutesOf(e.snoozedUntil) !== null)
+      .map((e) => [`${e.date}|${e.medId}|${e.time}`, e.snoozedUntil]),
+  );
   const due = [];
   for (const med of Array.isArray(meds) ? meds : []) {
     if (!med || typeof med.id !== "string" || !med.id) continue;
     if (isPaused(med, date)) continue;
     for (const time of Array.isArray(med.times) ? med.times : []) {
-      const dueMin = minutesOf(time);
+      const baseKey = `${date}|${med.id}|${time}`;
+      if (resolved.has(baseKey)) continue;
+      const snoozeUntil = snoozed.get(baseKey);
+      const dueMin = effectiveDueMinutes(time, snoozeUntil);
       if (dueMin === null) continue;
       if (nowMinutes - dueMin < 0 || nowMinutes - dueMin > 2) continue;
-      const key = `${date}|${med.id}|${time}`;
-      if (resolved.has(key) || (lastSent && lastSent[key])) continue;
+      // A snoozed reminder is a new reminder, so it gets its own dedupe
+      // key; the original dose-time key stays spent.
+      const key = snoozeUntil && dueMin !== minutesOf(time) ? `${baseKey}|snooze${snoozeUntil}` : baseKey;
+      if (lastSent && lastSent[key]) continue;
       due.push({ med, time, key });
     }
   }
@@ -381,6 +416,38 @@ export function refillMessage({ person, alerts, locale }) {
 
 // ---------- state validation (shared by PUT /api/state) ----------
 
+// Change-log contract: absent = older client (server preserves what is
+// stored); when present, at most 20 plain entries with known kinds and
+// fields. Free text is capped, never interpreted.
+const CHANGE_KINDS = ["added", "changed", "removed", "paused", "resumed"];
+const CHANGE_FIELDS = ["name", "dose", "times", "note", "ingredient", "expires"];
+export function validateChanges(changes) {
+  if (changes === undefined) return null;
+  if (!Array.isArray(changes) || changes.length > 20)
+    return "changes must be an array of at most 20";
+  for (const c of changes) {
+    if (!c || typeof c !== "object" || !CHANGE_KINDS.includes(c.kind) ||
+        !normalizeDateKey(c.date) || typeof c.name !== "string" ||
+        !c.name.trim() || c.name.length > 60)
+      return "each change needs a known kind, a YYYY-MM-DD date and a name";
+    if (c.time !== undefined && c.time !== null && minutesOf(c.time) === null)
+      return "change.time must be null or an HH:MM time";
+    if (c.until !== undefined && c.until !== null && !normalizeDateKey(c.until))
+      return "change.until must be null or a YYYY-MM-DD date";
+    if (c.details !== undefined) {
+      if (!Array.isArray(c.details) || c.details.length > 6)
+        return "change.details must be an array of at most 6";
+      for (const d of c.details) {
+        if (!d || !CHANGE_FIELDS.includes(d.field) ||
+            typeof d.from !== "string" || d.from.length > 80 ||
+            typeof d.to !== "string" || d.to.length > 80)
+          return "each change detail needs a known field and short from/to text";
+      }
+    }
+  }
+  return null;
+}
+
 export function validateState(meds, events) {
   if (!Array.isArray(meds) || meds.length > 50) return "meds must be an array of at most 50";
   if (!Array.isArray(events) || events.length > 2000)
@@ -416,6 +483,11 @@ export function validateState(meds, events) {
     if (normalizeDateKey(m.pausedFrom) && normalizeDateKey(m.pausedUntil) &&
         m.pausedFrom > m.pausedUntil)
       return "med.pausedFrom must not be after med.pausedUntil";
+    // ingredient contract: absent/null, or a short string copied from
+    // the bottle (display + duplicate guard only).
+    if (m.ingredient !== undefined && m.ingredient !== null &&
+        (typeof m.ingredient !== "string" || m.ingredient.length > 60))
+      return "med.ingredient must be null or a string of at most 60 characters";
   }
   for (const e of events) {
     if (!e || typeof e !== "object") continue;
@@ -434,6 +506,14 @@ export function validateState(meds, events) {
       return "event.skipReason must be a known reason code";
     if (e.skipped === true && !normalizeSkipReason(e.skipReason))
       return "a skipped event needs a known skipReason";
+    // snooze contract: absent/null, or a real HH:MM clock time, and
+    // only on an unresolved dose (taken/skipped wins, never both).
+    if (e.snoozedUntil !== undefined && e.snoozedUntil !== null) {
+      if (minutesOf(e.snoozedUntil) === null)
+        return "event.snoozedUntil must be null or an HH:MM time";
+      if (e.taken === true || e.skipped === true)
+        return "a taken or skipped event cannot also be snoozed";
+    }
   }
   return null;
 }
